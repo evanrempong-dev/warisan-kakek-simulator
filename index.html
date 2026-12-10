@@ -14097,7 +14097,7 @@ requestAnimationFrame(loop);
   var pulling=false;
   function pullSave(){
     try{if(localStorage.getItem('wkVisiting')==='1')return;}catch(e){}
-    if(!linked()||pulling||typeof S==='undefined'||!S.started)return;
+    if(pulling||typeof S==='undefined'||!S.started)return;
     pulling=true;
     var acc=account();
     fb('GET','players/'+acc.tag).then(function(j){
@@ -14126,18 +14126,18 @@ requestAnimationFrame(loop);
   }
   function pushSave(){
     try{if(localStorage.getItem('wkVisiting')==='1')return;}catch(e){}
-    if(!linked()||!window.exportSaveCode)return;
+    if(!window.exportSaveCode||typeof S==='undefined'||!S.started)return;
     var acc=account();
     fb('PATCH','players/'+acc.tag,
       {saveCode:exportSaveCode(),updatedAt:Date.now()}).catch(function(){});
   }
   window.wkPushSave=pushSave;
   setInterval(pollLink,8000);
-  setInterval(pullSave,30000);
-  setInterval(pushSave,60000);
+  setInterval(pullSave,20000);
+  setInterval(pushSave,20000);
   addEventListener('beforeunload',function(){
     var base=window.wkSyncUrl();
-    if(linked()&&base&&window.exportSaveCode){
+    if(base&&window.exportSaveCode){
       fetch(base+'/warisanKakek/players/'+account().tag+'.json',{
         method:'PATCH',keepalive:true,
         headers:{'Content-Type':'application/json'},
@@ -15021,5 +15021,24 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir reset tamu ===== -->
+<!-- ===== AUTO SINKRON LATAR BELAKANG ===== -->
+<script>
+(function(){
+  function syncNow(){
+    try{
+      if(typeof autosaveAccount==='function')autosaveAccount();
+      if(window.wkPushSave)wkPushSave();
+    }catch(e){}
+  }
+  setInterval(syncNow,20000);
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='hidden')syncNow();
+  });
+  window.addEventListener('pagehide',syncNow);
+  window.addEventListener('online',syncNow);
+  window.addEventListener('focus',syncNow);
+})();
+</script>
+<!-- ===== akhir auto sinkron ===== -->
 </body>
 </html>
