@@ -14768,5 +14768,60 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir plaza distrik + lari + kunjung ===== -->
+<!-- ================================================================
+     RAPIKAN TATA LETAK HP — lapisan visual sebelumnya menimpa
+     layout ringkas bawaan game sehingga HUD/panel bertumpuk di HP.
+     Di layar kecil: HUD ramping, panel misi/kerja jadi chip,
+     rail jadi tombol Menu, tombol Plaza/Lari di kiri.
+     ================================================================ -->
+<style>
+@media (max-width:900px){
+  #hud{display:grid!important;grid-template-columns:auto 1fr auto auto;
+    align-items:center;gap:3px 6px;padding:4px 7px 5px!important;
+    background:linear-gradient(180deg,rgba(20,30,40,.55),transparent)!important}
+  #hud .spacer,#hud .hudRepPill,#rankPill,#aduPill,#levelPill,
+  #playerPill,#btnDukung,#hudLoc,#hudMoneySub{display:none!important}
+  #hudClock{font-size:17px!important}
+  #hudDate{font-size:8.5px!important}
+  #hudMoney{font-size:16px!important}
+  #debtWrap{grid-column:1/-1;font-size:10.5px!important}
+  .sideChip{display:flex!important}
+  body.mode-warung .sideChip{display:none!important}
+  #sideMisi,#sideJob{display:none!important}
+  #sideMisi.show.open,#sideJob.show.open{display:block!important;
+    left:8px!important;right:auto!important;top:104px!important;
+    width:min(300px,82vw)!important;max-height:52vh;overflow-y:auto;
+    z-index:40!important}
+  #rail{display:none!important}
+  #rail.open{display:flex!important;top:58px;right:8px;z-index:40!important;
+    background:rgba(16,24,34,.88);border-radius:20px;padding:8px}
+  #railToggle{display:flex!important}
+  body.mode-warung #railToggle{display:none!important}
+  #chipMisi{top:96px!important}
+  #chipJob{top:144px!important}
+  #railToggle{top:96px!important;right:8px!important}
+  #rail.open{top:148px!important}
+  #minimap{width:64px!important;height:64px!important;top:196px!important;left:8px!important}
+  #locLabel{top:264px!important;left:8px!important;width:64px;font-size:9px!important}
+  #objective{top:198px!important;left:62%!important;max-width:52vw!important;font-size:11px!important}
+  #weatherTag{display:none!important}
+  #tabs{overflow-x:auto!important;justify-content:flex-start!important;
+    scrollbar-width:none;padding:4px 6px!important}
+  #tabs button{min-width:62px!important;font-size:10px!important;flex:0 0 auto}
+  #warungBar{overflow-x:auto!important;justify-content:flex-start!important;
+    scrollbar-width:none}
+  #warungBar button{min-width:58px!important;font-size:10px!important;flex:0 0 auto}
+  #plazaBtn{left:12px!important;right:auto!important;bottom:196px!important;
+    padding:8px 13px!important;font-size:13px!important}
+  #runBtn{left:12px!important;right:auto!important;bottom:246px!important;
+    padding:8px 13px!important;font-size:13px!important}
+  #joy{width:92px!important;height:92px!important;left:12px!important;bottom:86px!important}
+  #joyLabel{display:none!important}
+  #stockLeft,#stockRight{width:29vw!important;top:64px!important}
+  #note{bottom:150px!important}
+  body.mode-warung #note{top:64px!important;bottom:auto!important}
+}
+</style>
+<!-- ===== akhir rapikan tata letak HP ===== -->
 </body>
 </html>
