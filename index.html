@@ -16538,11 +16538,7 @@ canvas{filter:saturate(1.18) contrast(1.05) sepia(.14) hue-rotate(-4deg)}
     built=true;
     var root=new origGroup();scene.add(root);
     var c=window.__plazaCenter(),roadZ=c.z-14.5;
-    /* trotoar paving pink khas kartun cerah di sepanjang jalan */
-    for(var x=-90;x<330;x+=6){
-      box(root,5.8,.07,2.2,x,.035,roadZ-4.9,0xf8bbd0);
-      box(root,5.8,.07,2.2,x,.035,roadZ+4.9,0xf8bbd0);
-    }
+    /* paving pink dicabut: menimpa jalan/rumah/trotoar */
     /* petak bunga + bangku taman berkala */
     for(var bx=-70;bx<320;bx+=34){
       petakBunga(root,bx,roadZ-6.6);
