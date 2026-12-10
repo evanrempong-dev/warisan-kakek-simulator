@@ -15237,12 +15237,12 @@ requestAnimationFrame(loop);
 
   /* ---------- toko outfit di plaza ---------- */
   var OUTFITS=[
-    {id:'batik',nm:'👕 Batik Kampung',price:25000},
-    {id:'juragan',nm:'🤠 Topi Juragan',price:40000},
-    {id:'koko',nm:'🕌 Baju Koko',price:35000},
-    {id:'haji',nm:'🧕 Sorban Haji',price:75000},
-    {id:'sultan',nm:'👑 Mahkota Sultan Plaza',price:150000},
-    {id:'kucing',nm:'🐱 Telinga Kucing',price:20000}
+    {id:'batik',nm:'👕 Batik Kampung',price:100000},
+    {id:'juragan',nm:'🤠 Topi Juragan',price:160000},
+    {id:'koko',nm:'🕌 Baju Koko',price:140000},
+    {id:'haji',nm:'🧕 Sorban Haji',price:300000},
+    {id:'sultan',nm:'👑 Mahkota Sultan Plaza',price:600000},
+    {id:'kucing',nm:'🐱 Telinga Kucing',price:80000}
   ];
   var OUTFIT_VIS={
     batik:{shirt:'#8d5a2b',pants:'#37474f'},
@@ -15347,12 +15347,12 @@ requestAnimationFrame(loop);
       if(cerita())return;
       showModal({kicker:'Bab 10 — Pecel Lele Kakek',
         title:'Akuisisi Tenda Pak Darman 🐟',
-        body:'Harga akuisisi tenda + resep sambal rahasia: <b>Rp5.000.000</b>.<br>'+
+        body:'Harga akuisisi tenda + resep sambal rahasia: <b>Rp50.000.000</b>.<br>'+
           'Sesudah itu kamu bisa kulakan lele & sambal, lalu melayani pelanggan malam.<br><br>'+
           'Saldo kamu sekarang: <b>'+fmt(money())+'</b>',
         choices:[
-          {label:'Akuisisi Sekarang (Rp5 jt)',fn:function(){
-            if(spend(5000000)){p.owned=true;p.lele=20;p.sambal=20;
+          {label:'Akuisisi Sekarang (Rp50 jt)',fn:function(){
+            if(spend(50000000)){p.owned=true;p.lele=20;p.sambal=20;
               toast('🎉 Bisnis pecel lele resmi milikmu!');
               if(window.updateHUD)updateHUD();pecelPanel();}
             else toast('Saldo belum cukup. Kumpulkan dulu dari usaha lain ya.');
@@ -15360,7 +15360,7 @@ requestAnimationFrame(loop);
           {label:'Nanti Dulu'}]});
       return;
     }
-    var harga=15000+(p.level-1)*3000;
+    var harga=25000+(p.level-1)*5000;
     showModal({kicker:'Bab 10 — Pecel Lele Kakek',
       title:'🐟 Tenda Pecel Lele (Level '+p.level+')',
       body:'Stok lele: <b>'+p.lele+'</b> ekor • Sambal: <b>'+p.sambal+'</b> porsi<br>'+
@@ -15377,18 +15377,18 @@ requestAnimationFrame(loop);
           toast('Terjual '+n+' porsi pecel lele! +'+fmt(masuk));
           if(window.updateHUD)updateHUD();pecelPanel();
         }},
-        {label:'Kulakan Lele 20 (Rp160rb)',fn:function(){
-          if(spend(160000)){p.lele+=20;toast('Lele segar datang: +20 ekor');}
+        {label:'Kulakan Lele 20 (Rp300rb)',fn:function(){
+          if(spend(300000)){p.lele+=20;toast('Lele segar datang: +20 ekor');}
           else toast('Saldo tidak cukup.');
           pecelPanel();
         }},
-        {label:'Kulakan Sambal 20 (Rp60rb)',fn:function(){
-          if(spend(60000)){p.sambal+=20;toast('Sambal rahasia Pak Darman: +20 porsi');}
+        {label:'Kulakan Sambal 20 (Rp100rb)',fn:function(){
+          if(spend(100000)){p.sambal+=20;toast('Sambal rahasia Pak Darman: +20 porsi');}
           else toast('Saldo tidak cukup.');
           pecelPanel();
         }},
         {label:'Upgrade Tenda (Rp'+fmt(p.level*1000000)+')',fn:function(){
-          var cost=p.level*1000000;
+          var cost=p.level*5000000;
           if(spend(cost)){p.level++;toast('Tenda naik level '+p.level+'! Harga porsi naik.');}
           else toast('Saldo tidak cukup buat upgrade.');
           pecelPanel();
