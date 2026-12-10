@@ -3569,8 +3569,7 @@ function renderHP(){
       ['pasar','Pasar Kampung (kulakan & trading)'],['balai','Balai / Kelurahan'],['tetangga','Rumah Tetangga'],
       ['posronda','Pos Ronda'],['sekolah','SD Kampung Jaya'],['lapangan','Lapangan Kampung'],
       ['warung','Warung'],['warteg','Warteg'],['bengkel','Bengkel'],['kos','Kos'],
-      ['angkringan','Angkringan'],['warkop','Warkop'],['empang','Empang'],['ayam','Kandang Ayam'],
-      ['plaza','🎪 Plaza Kampung (ketemu pemain lain)']];
+      ['angkringan','Angkringan'],['warkop','Warkop'],['empang','Empang'],['ayam','Kandang Ayam']]];
     html+='<canvas id="petaCanvas" width="640" height="300" style="width:100%;border:2px solid #e8b04b;border-radius:14px"></canvas>'+
       '<p class="sub" style="margin-top:8px">Kota Kampung Jaya sekarang besar sekali — distrik berjauhan. Titik oranye = kamu. Ketuk tempat untuk penanda arah & jarak, atau naik angkot antar distrik (ongkos Rp5.000, waktu +20 menit).</p>'+
       '<div class="wrapRow">'+tempat.map(t=>
@@ -15200,7 +15199,7 @@ requestAnimationFrame(loop);
   var pb=document.createElement('button');
   pb.id='portalBtn';pb.textContent='🌀 Masuk Portal Plaza';
   pb.onclick=function(){
-    if(typeof angkotKe==='function')angkotKe('plaza','Plaza Kampung');
+    if(window.__teleportPlaza)window.__teleportPlaza();
   };
   document.body.appendChild(pb);
   var portalPos=null,portalMesh=null,scene=null,collected=[];
@@ -15584,5 +15583,68 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir menu garis tiga ===== -->
+<!-- ===== PLAZA TEMPAT TERPISAH: hanya lewat portal ===== -->
+<style>#plazaBtn{display:none!important}</style>
+<script>
+(function(){
+  function plazaUV2(){
+    var c=window.__plazaCenter?window.__plazaCenter():{x:814,z:62,d:{w:44,d:31}};
+    return{u:c.x/c.d.w+.5,v:(c.z+6)/c.d.d+.5,c:c};
+  }
+  window.__teleportPlaza=function(){
+    var go=function(){
+      var uv=plazaUV2();
+      if(typeof P!=='undefined'){P.u=uv.u;P.v=uv.v;P.face=Math.PI;}
+      if(window.toast)toast('🌀 Kamu tiba di Plaza Kampung — tempat berkumpul para pemain!');
+      if(window.updateHUD)updateHUD();
+    };
+    if(typeof sceneTransition==='function')
+      sceneTransition('🌀 Melewati portal ke Plaza Kampung...',go);
+    else go();
+  };
+  window.__teleportKampung=function(){
+    var go=function(){
+      if(window.placePlayerAt)placePlayerAt('warung');
+      if(window.toast)toast('🌀 Kembali ke Kampung Jaya.');
+      if(window.updateHUD)updateHUD();
+    };
+    if(typeof sceneTransition==='function')
+      sceneTransition('🌀 Melewati portal pulang ke kampung...',go);
+    else go();
+  };
+  /* tombol portal pulang saat berada di plaza */
+  var back=document.createElement('button');
+  back.id='portalBackBtn';back.textContent='🌀 Portal Pulang ke Kampung';
+  back.style.cssText='position:fixed;left:50%;transform:translateX(-50%);'+
+    'bottom:118px;z-index:32;display:none;padding:13px 22px;border-radius:999px;'+
+    'border:2px solid #e1bee7;background:linear-gradient(180deg,#ab47bc,#6a1b9a);'+
+    'color:#fff;font-family:Fredoka,sans-serif;font-weight:700;font-size:15px;'+
+    'box-shadow:0 6px 20px rgba(106,27,154,.55);cursor:pointer';
+  back.onclick=function(){window.__teleportKampung();};
+  document.body.appendChild(back);
+  var menuBtn=document.createElement('button');
+  menuBtn.id='plazaMenuBtn';menuBtn.textContent='🎪 Bar & Mini Games';
+  menuBtn.style.cssText='position:fixed;left:50%;transform:translateX(-50%);'+
+    'bottom:170px;z-index:32;display:none;padding:13px 22px;border-radius:999px;'+
+    'border:2px solid #ffe082;background:linear-gradient(180deg,#ff7043,#d84315);'+
+    'color:#fff;font-family:Fredoka,sans-serif;font-weight:700;font-size:15px;'+
+    'box-shadow:0 6px 20px rgba(216,67,21,.5);cursor:pointer';
+  menuBtn.onclick=function(){
+    var b=document.getElementById('plazaBtn');if(b)b.click();};
+  document.body.appendChild(menuBtn);
+  setInterval(function(){
+    try{
+      if(typeof P==='undefined'||typeof S==='undefined'||!S.started||
+         S.mode!=='keliling'){back.style.display='none';menuBtn.style.display='none';return;}
+      var uv=plazaUV2();
+      var dx=(P.u-uv.u)*uv.c.d.w,dz=(P.v-uv.v)*uv.c.d.d;
+      var diPlaza=Math.hypot(dx,dz)<26;
+      back.style.display=diPlaza?'block':'none';
+      menuBtn.style.display=diPlaza?'block':'none';
+    }catch(e){}
+  },500);
+})();
+</script>
+<!-- ===== akhir plaza terpisah ===== -->
 </body>
 </html>
