@@ -16570,5 +16570,28 @@ canvas{filter:saturate(1.18) contrast(1.05) sepia(.14) hue-rotate(-4deg)}
 })();
 </script>
 <!-- ===== akhir gaya warteg simulator ===== -->
+
+<style></style>
+<script>
+/* Plang toko besar warna-warni ala Warteg Simulator */
+(function(){
+let done=false;
+const OT=THREE.Group;THREE.Group=function(){const g=new OT();setTimeout(()=>{if(done)return;let p=g;while(p.parent)p=p.parent;if(p.isScene){done=true;build(p);}},50);return g;};
+function signTex(txt,bg){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');
+ x.fillStyle=bg;x.beginPath();x.roundRect(6,6,500,116,28);x.fill();x.strokeStyle='#fff';x.lineWidth=8;x.stroke();
+ x.fillStyle='#fff';x.font='900 52px Arial';x.textAlign='center';x.textBaseline='middle';
+ x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=6;x.shadowOffsetY=3;x.fillText(txt,256,68);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+function build(scene){
+ const md=mapData(),dims=__plazaCenter().d,roadZ=__plazaCenter().z-14.5;
+ const cols=['#e91e63','#ff9800','#009688','#7b1fa2','#1976d2','#c62828','#2e7d32','#5d4037'];
+ (md.biz||[]).forEach((b,i)=>{
+  const wx=(b.u+md.w/2-.5)*dims.w,wz=(b.v+md.h/2-.5)*dims.d;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:signTex(b.label.toUpperCase(),cols[i%cols.length]),transparent:true}));
+  sp.scale.set(7.5,1.9,1);sp.position.set(wx,7.6,wz);scene.add(sp);
+ });
+}
+})();
+</script>
 </body>
 </html>
