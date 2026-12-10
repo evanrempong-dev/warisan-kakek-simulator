@@ -16201,5 +16201,157 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir bentuk bangunan ===== -->
+<!-- ===== BAB 11 KOTA: realm multiplayer terpisah dari kampung ===== -->
+<script>
+(function(){
+  var diKota=false;
+  function base(){
+    var c=(typeof ONLINE_CONFIG!=='undefined'&&ONLINE_CONFIG.firebase)||null;
+    return c&&c.databaseURL?String(c.databaseURL).replace(/\/+$/,''):'';
+  }
+  function kotaUV(){
+    var c=window.__plazaCenter?window.__plazaCenter():{x:814,z:62,d:{w:44,d:31}};
+    return{u:c.x/c.d.w+.5,v:(c.z+6)/c.d.d+.5,c:c};
+  }
+  window.__keKota=function(){
+    var go=function(){
+      var uv=kotaUV();
+      if(typeof P!=='undefined'){P.u=uv.u;P.v=uv.v;P.face=Math.PI;}
+      diKota=true;
+      if(window.toast)toast('🌆 Selamat datang di Kota! Realm multiplayer — ketemu pemain lain di sini.');
+      if(window.updateHUD)updateHUD();
+    };
+    if(typeof sceneTransition==='function')
+      sceneTransition('🚌 Naik bus antarkota...',go);
+    else go();
+  };
+  window.__pulangKampung=function(){
+    var go=function(){
+      if(window.placePlayerAt)placePlayerAt('warung');
+      diKota=false;
+      if(window.toast)toast('🏡 Kembali ke Kampung Jaya.');
+      if(window.updateHUD)updateHUD();
+    };
+    if(typeof sceneTransition==='function')
+      sceneTransition('🚌 Naik bus pulang ke kampung...',go);
+    else go();
+  };
+  /* tombol pulang + daftar pemain online di kota */
+  var back=document.createElement('button');
+  back.id='kotaBackBtn';back.textContent='🚌 Pulang ke Kampung';
+  back.style.cssText='position:fixed;left:50%;transform:translateX(-50%);'+
+    'bottom:118px;z-index:32;display:none;padding:13px 22px;border-radius:999px;'+
+    'border:2px solid #ffe082;background:linear-gradient(180deg,#5e35b1,#311b92);'+
+    'color:#fff;font-family:Fredoka,sans-serif;font-weight:700;font-size:15px;'+
+    'box-shadow:0 6px 20px rgba(49,27,146,.55);cursor:pointer';
+  back.onclick=function(){window.__pulangKampung();};
+  document.body.appendChild(back);
+  var info=document.createElement('div');
+  info.id='kotaOnline';
+  info.style.cssText='position:fixed;left:50%;transform:translateX(-50%);'+
+    'top:86px;z-index:32;display:none;padding:8px 16px;border-radius:999px;'+
+    'background:rgba(20,16,40,.85);color:#fff;font-family:Fredoka,sans-serif;'+
+    'font-weight:700;font-size:13px;border:1.5px solid rgba(255,255,255,.35)';
+  document.body.appendChild(info);
+  setInterval(function(){
+    back.style.display=diKota?'block':'none';
+    info.style.display=diKota?'block':'none';
+    if(!diKota||!base())return;
+    fetch(base()+'/warisanKakek/plaza.json')
+      .then(function(r){return r.json();})
+      .then(function(all){
+        var now=Date.now(),aktif=Object.keys(all||{})
+          .filter(function(k){return all[k]&&now-all[k].at<60000;});
+        info.textContent='🌆 Kota • '+aktif.length+' pemain online';
+      }).catch(function(){});
+  },4000);
+  /* menu garis tiga: perjalanan ke kota */
+  var iv=setInterval(function(){
+    var menu=document.getElementById('hamburgerMenu');
+    if(!menu)return;
+    if(!document.getElementById('hmKota')){
+      var b=document.createElement('button');
+      b.id='hmKota';b.textContent='🌆 Bab 11 — Pergi ke Kota (Multiplayer)';
+      b.onclick=function(){menu.style.display='none';window.__keKota();};
+      menu.appendChild(b);
+    }
+  },800);
+
+  /* ---------- bangunan kota di realm-nya ---------- */
+  if(!window.THREE)return;
+  var collected=[],built=false,origGroup=THREE.Group;
+  THREE.Group=function(){var g=new origGroup();collected.push(g);return g;};
+  THREE.Group.prototype=origGroup.prototype;
+  function findScene(){
+    for(var i=0;i<collected.length;i++){var o=collected[i],n=0;
+      while(o&&n<12){if(o.isScene)return o;o=o.parent;n++;}}
+    return null;
+  }
+  function mat(c,r){return new THREE.MeshStandardMaterial(
+    {color:c,roughness:r==null?.75:r});}
+  function box(p,w,h,d,x,y,z,c){
+    var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));
+    m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;
+    p.add(m);return m;
+  }
+  function gedung(root,x,z,w,h,c,neon){
+    box(root,w,h,w*.8,x,h/2,z,c);
+    box(root,w+.6,.5,w*.8+.6,x,h+.25,z,0x37474f);
+    for(var fy=2.2;fy<h-1;fy+=2.1)
+      for(var fx=-w/2+1;fx<w/2;fx+=1.7){
+        var win=new THREE.Mesh(new THREE.BoxGeometry(1.0,1.2,.08),
+          new THREE.MeshStandardMaterial({color:0xfff9c4,
+            emissive:0xffecb3,emissiveIntensity:.55}));
+        win.position.set(x+fx,fy,z+w*.4+.05);root.add(win);
+      }
+    var sign=box(root,w*.8,.8,.15,x,2.6,z+w*.4+.12,neon);
+    sign.material=new THREE.MeshStandardMaterial({color:neon,
+      emissive:neon,emissiveIntensity:.8});
+  }
+  function build(){
+    if(built||!window.__plazaCenter)return;
+    var scene=findScene();if(!scene)return;
+    built=true;
+    var root=new origGroup();scene.add(root);
+    var c=window.__plazaCenter(),cx=c.x,cz=c.z;
+    /* jalan kota lebar + trotoar */
+    box(root,90,.08,10,cx,.04,cz+6,0x263238);
+    box(root,90,.1,2.4,cx,.05,cz+12.2,0xb0bec5);
+    box(root,90,.1,2.4,cx,.05,cz-.2,0xb0bec5);
+    for(var lx=cx-42;lx<cx+44;lx+=6)
+      box(root,2.6,.09,.35,lx,.09,cz+6,0xffffff);
+    /* deretan gedung tinggi dua sisi */
+    var warna=[0x90a4ae,0xb0bec5,0x8d6e63,0x78909c,0xa1887f,0x607d8b];
+    var neon=[0xec407a,0x29b6f6,0xffca28,0x66bb6a,0xab47bc,0xff7043];
+    var seed=31;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+    for(var gx=cx-40;gx<cx+42;gx+=11){
+      gedung(root,gx,cz-6,8,10+rnd()*16,
+        warna[Math.floor(rnd()*warna.length)],neon[Math.floor(rnd()*neon.length)]);
+      gedung(root,gx+5,cz+19,8,8+rnd()*14,
+        warna[Math.floor(rnd()*warna.length)],neon[Math.floor(rnd()*neon.length)]);
+    }
+    /* lampu kota + halte bus */
+    for(var px=cx-40;px<cx+44;px+=14){
+      box(root,.2,5.2,.2,px,2.6,cz+1.2,0x37474f);
+      var lamp=new THREE.Mesh(new THREE.SphereGeometry(.38,10,8),
+        new THREE.MeshStandardMaterial({color:0xfff9c4,
+          emissive:0xffecb3,emissiveIntensity:.9}));
+      lamp.position.set(px,5.35,cz+1.2);root.add(lamp);
+    }
+    box(root,7,.25,2.6,cx,3.1,cz+12.2,0x1565c0);
+    box(root,.25,3.1,.25,cx-3.2,1.55,cz+12.2,0x37474f);
+    box(root,.25,3.1,.25,cx+3.2,1.55,cz+12.2,0x37474f);
+    box(root,6,.5,.6,cx,.7,cz+12.6,0x8d6e63);
+    /* papan nama kota */
+    box(root,.4,6,.4,cx-8,3,cz+1.2,0x37474f);
+    box(root,.4,6,.4,cx+8,3,cz+1.2,0x37474f);
+    var papan=box(root,17,1.6,.3,cx,6.2,cz+1.2,0x311b92);
+    papan.material=new THREE.MeshStandardMaterial({color:0x311b92,
+      emissive:0x5e35b1,emissiveIntensity:.5});
+  }
+  var iv2=setInterval(function(){build();if(built)clearInterval(iv2);},1200);
+})();
+</script>
+<!-- ===== akhir kota realm ===== -->
 </body>
 </html>
