@@ -16085,5 +16085,121 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir presence online ===== -->
+<!-- ===== BENTUK BANGUNAN ALA WARUNG LIFE: teras, pilar, jendela, pagar ===== -->
+<script>
+(function(){
+  if(!window.THREE)return;
+  var collected=[],built=false,origGroup=THREE.Group;
+  THREE.Group=function(){var g=new origGroup();collected.push(g);return g;};
+  THREE.Group.prototype=origGroup.prototype;
+  function findScene(){
+    for(var i=0;i<collected.length;i++){var o=collected[i],n=0;
+      while(o&&n<12){if(o.isScene)return o;o=o.parent;n++;}}
+    return null;
+  }
+  function mat(c,r){return new THREE.MeshStandardMaterial(
+    {color:c,roughness:r==null?.8:r});}
+  function box(p,w,h,d,x,y,z,c,ry){
+    var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));
+    m.position.set(x,y,z);if(ry)m.rotation.y=ry;
+    m.castShadow=true;m.receiveShadow=true;p.add(m);return m;
+  }
+  var kemasan=[0xef5350,0x42a5f5,0x66bb6a,0xffca28,0xab47bc,0xff7043,
+    0x26a69a,0xec407a,0x5c6bc0,0x9ccc65];
+  function fasad(root,x,z,w,hadap,warnaAwn){
+    var g=new origGroup();g.position.set(x,0,z);root.add(g);
+    var d=hadap;
+    /* teras keramik */
+    box(g,w,.16,2.6,0,.08,d*1.3,0xefebe9);
+    /* pilar teras */
+    [-w/2+.4,0,w/2-.4].forEach(function(px){
+      var pil=new THREE.Mesh(new THREE.CylinderGeometry(.17,.2,3.1,10),
+        mat(0xf5f0e6));
+      pil.position.set(px,1.55,d*2.35);pil.castShadow=true;g.add(pil);
+      box(g,.55,.3,.55,px,.15,d*2.35,0xbcaaa4);
+      box(g,.55,.25,.55,px,3.05,d*2.35,0xbcaaa4);
+    });
+    /* atap teras / awning miring */
+    var awn=box(g,w+.6,.14,3.0,0,3.35,d*1.35,warnaAwn);
+    awn.rotation.x=d*.18;
+    /* jendela besar kaca + kusen */
+    [-w/4,w/4].forEach(function(px){
+      box(g,1.7,1.5,.1,px,1.9,d*.06,0x4e342e);
+      var kaca=new THREE.Mesh(new THREE.BoxGeometry(1.45,1.25,.06),
+        new THREE.MeshStandardMaterial({color:0xb3e5fc,roughness:.15,
+          metalness:.35}));
+      kaca.position.set(px,1.9,d*.12);g.add(kaca);
+      box(g,.08,1.25,.08,px,1.9,d*.14,0x4e342e);
+    });
+    /* etalase depan: rak kemasan warna-warni padat */
+    var rakX=-w/2+1.1;
+    for(var r=0;r<3;r++){
+      box(g,2.0,.09,.55,rakX,.55+r*.62,d*1.9,0x8d6e63);
+      for(var i=0;i<6;i++)
+        box(g,.26,.42,.3,rakX-.82+i*.33,.82+r*.62,d*1.9,
+          kemasan[(r*6+i)%kemasan.length]);
+    }
+    /* kulkas minuman merah di teras */
+    box(g,.95,1.9,.8,w/2-1.0,.95,d*1.7,0xc62828);
+    box(g,.75,1.5,.06,w/2-1.0,1.05,d*2.12,0xb3e5fc);
+    /* galon biru + tabung gas */
+    [[w/2-2.0,0x42a5f5],[w/2-2.55,0x66bb6a]].forEach(function(gg){
+      var gal=new THREE.Mesh(new THREE.CylinderGeometry(.26,.3,.85,12),
+        mat(gg[1],.35));
+      gal.position.set(gg[0],.43,d*2.0);gal.castShadow=true;g.add(gal);
+    });
+    /* pagar besi hitam + pilar beton di depan teras */
+    var pz=d*3.1;
+    for(var fx=-w/2;fx<=w/2;fx+=.42){
+      if(Math.abs(fx)<1.0)continue; /* celah pintu */
+      box(g,.07,1.05,.07,fx,.53,pz,0x212121);
+    }
+    box(g,w,.09,.09,0,1.08,pz,0x212121);
+    box(g,w,.09,.09,0,.35,pz,0x212121);
+    [-w/2,-1.15,1.15,w/2].forEach(function(px){
+      box(g,.42,1.3,.42,px,.65,pz,0xd7ccc8);
+      box(g,.55,.16,.55,px,1.38,pz,0xbcaaa4);
+    });
+    /* pot semak di pilar pagar */
+    [-w/2+1.2,w/2-1.2].forEach(function(px){
+      box(g,.7,.55,.7,px,.28,pz+d*.75,0x9e9e9e);
+      var semak=new THREE.Mesh(new THREE.SphereGeometry(.55,10,8),
+        mat(0x2e7d32,.95));
+      semak.position.set(px,.95,pz+d*.75);semak.castShadow=true;g.add(semak);
+    });
+    /* untaian sachet gantung di awning */
+    for(var s=0;s<8;s++){
+      var sx=-w/2+.8+s*(w-1.6)/7;
+      box(g,.2,.5,.04,sx,2.85,d*2.55,kemasan[s%kemasan.length]);
+    }
+  }
+  function build(){
+    if(built||!window.mapData||!window.__plazaCenter)return;
+    var scene=findScene();if(!scene)return;
+    built=true;
+    var root=new origGroup();scene.add(root);
+    var c=window.__plazaCenter(),d=c.d,roadZ=c.z-14.5;
+    var md=window.mapData();
+    var awnWarna={warung:0xc62828,warteg:0x2e7d32,warkop:0x6a1b9a,
+      angkringan:0xe65100,kos:0x1565c0,bengkel:0x37474f};
+    md.biz.forEach(function(b){
+      var label=b.label.toLowerCase();
+      var key=label.indexOf('warung')===0?'warung':
+        label.indexOf('warteg')===0?'warteg':
+        label.indexOf('warkop')===0?'warkop':
+        label.indexOf('angkringan')===0?'angkringan':
+        label.indexOf('kos')===0?'kos':
+        label.indexOf('bengkel')===0?'bengkel':null;
+      if(!key)return;
+      var x=(b.u+b.w/2-.5)*d.w, z=(b.v+b.h/2-.5)*d.d;
+      var w=Math.max(7,Math.min(13,b.w*d.w*.8));
+      var hadap=z<roadZ?1:-1;
+      fasad(root,x,z+hadap*2.2,w,hadap,awnWarna[key]);
+    });
+  }
+  var iv=setInterval(function(){build();if(built)clearInterval(iv);},1200);
+})();
+</script>
+<!-- ===== akhir bentuk bangunan ===== -->
 </body>
 </html>
