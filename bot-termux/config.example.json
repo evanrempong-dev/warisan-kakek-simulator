@@ -1,6 +1,6 @@
 {
   "telegramToken": "",
   "waEnabled": true,
-  "firebaseUrl": "https://NAMA-PROYEK-default-rtdb.firebaseio.com",
+  "firebaseUrl": "https://warisan-kakek-simulator-default-rtdb.asia-southeast1.firebasedatabase.app",
   "firebaseAuth": ""
 }
