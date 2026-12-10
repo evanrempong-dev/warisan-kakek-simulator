@@ -15646,5 +15646,34 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir plaza terpisah ===== -->
+<!-- ===== PENJAGA LOADING: tidak boleh stuck ===== -->
+<script>
+(function(){
+  var mulai=Date.now();
+  var iv=setInterval(function(){
+    var ov=document.getElementById('loadingScreen');
+    if(!ov||!ov.classList.contains('show'))return;
+    if(Date.now()-mulai>4500){
+      ov.style.pointerEvents='none';
+      ov.classList.remove('show');
+      clearInterval(iv);
+    }
+  },500);
+  /* transisi adegan juga dijaga: maksimal 3 detik */
+  setInterval(function(){
+    var ov=document.getElementById('loadingScreen');
+    if(ov&&ov.classList.contains('show')&&
+       typeof S!=='undefined'&&S.started&&
+       !window.__loadingSince)window.__loadingSince=Date.now();
+    if(ov&&ov.classList.contains('show')&&window.__loadingSince&&
+       Date.now()-window.__loadingSince>3000){
+      ov.style.pointerEvents='none';ov.classList.remove('show');
+      window.__loadingSince=null;
+    }
+    if(ov&&!ov.classList.contains('show'))window.__loadingSince=null;
+  },500);
+})();
+</script>
+<!-- ===== akhir penjaga loading ===== -->
 </body>
 </html>
