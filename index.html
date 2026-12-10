@@ -15040,5 +15040,92 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir auto sinkron ===== -->
+<!-- ===== SESI & AKUN PERSISTEN (tidak logout saat refresh) ===== -->
+<script>
+(function(){
+  var LS_ACC='wkAccounts',LS_SES='wkSession';
+  function persistRegistry(){
+    try{
+      var arr=Array.from(accountRegistry.entries());
+      localStorage.setItem(LS_ACC,JSON.stringify(arr));
+    }catch(e){}
+  }
+  function restoreRegistry(){
+    try{
+      var arr=JSON.parse(localStorage.getItem(LS_ACC)||'[]');
+      arr.forEach(function(pair){
+        if(pair&&pair[0]&&pair[1]&&pair[1].tag)
+          accountRegistry.set(pair[0],pair[1]);
+      });
+    }catch(e){}
+  }
+  restoreRegistry();
+  var origSet=window.setCurrentAccount;
+  if(typeof origSet==='function'){
+    window.setCurrentAccount=function(name,tag,guest){
+      origSet(name,tag,guest);
+      try{localStorage.setItem(LS_SES,
+        JSON.stringify({name:name,tag:tag,guest:!!guest}));}catch(e){}
+      persistRegistry();
+    };
+  }
+  setInterval(persistRegistry,15000);
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='hidden')persistRegistry();
+  });
+  window.addEventListener('pagehide',persistRegistry);
+
+  function jakartaDate(){
+    try{return new Intl.DateTimeFormat('en-CA',
+      {timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'})
+      .format(new Date());}
+    catch(e){return new Date().toDateString();}
+  }
+  function restoreSession(){
+    var ses=null;
+    try{ses=JSON.parse(localStorage.getItem(LS_SES)||'null');}catch(e){}
+    if(!ses||!ses.tag)return;
+    if(ses.guest){
+      var gd=null;
+      try{gd=localStorage.getItem('wkGuestDate');}catch(e){}
+      if(gd&&gd!==jakartaDate())return; /* tamu kemarin: reset */
+    }
+    if(typeof S!=='undefined'&&S.started)return;
+    setCurrentAccount(ses.name,ses.tag,ses.guest);
+    var acc=Array.from(accountRegistry.values())
+      .find(function(a){return a.tag===ses.tag;});
+    var loaded=false;
+    if(acc&&acc.save&&window.importSaveCode){
+      var r=importSaveCode(acc.save);
+      if(r.ok){applySaveData(r.data);window.__saveLoaded=true;loaded=true;}
+    }
+    if(typeof hideAccountScreen==='function')hideAccountScreen();
+    if(typeof finishBoot==='function')finishBoot();
+    if(window.toast)toast('Selamat datang lagi, '+ses.name+'!');
+    /* tarik save server terbaru di latar belakang */
+    setTimeout(function(){
+      try{
+        var base=window.wkSyncUrl&&wkSyncUrl();
+        if(!base)return;
+        fetch(base+'/warisanKakek/players/'+ses.tag+'.json')
+          .then(function(r){return r.json();})
+          .then(function(j){
+            if(j&&j.saveCode&&window.importSaveCode){
+              var res=importSaveCode(j.saveCode);
+              if(res.ok&&(!loaded||j.updatedAt>Date.now()-86400000)){
+                applySaveData(res.data);
+              }
+            }
+          }).catch(function(){});
+      }catch(e){}
+    },2500);
+  }
+  if(document.readyState==='loading')
+    document.addEventListener('DOMContentLoaded',function(){
+      setTimeout(restoreSession,600);});
+  else setTimeout(restoreSession,600);
+})();
+</script>
+<!-- ===== akhir sesi persisten ===== -->
 </body>
 </html>
