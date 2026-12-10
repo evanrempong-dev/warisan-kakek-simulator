@@ -8,11 +8,21 @@
           ".read": true,
           ".write": "!newData.exists() || $code.length == 6",
           ".validate": "newData.hasChildren(['tag','name','saveCode','exp'])",
-          "tag": { ".validate": "newData.isString() && (newData.val().beginsWith('WK-') || newData.val().beginsWith('TAMU-')) && newData.val().length >= 7 && newData.val().length <= 13" },
-          "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
-          "saveCode": { ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 400000" },
-          "exp": { ".validate": "newData.isNumber() && newData.val() > now && newData.val() < now + 660000" },
-          "$other": { ".validate": false }
+          "tag": {
+            ".validate": "newData.isString() && (newData.val().beginsWith('WK-') || newData.val().beginsWith('TAMU-')) && newData.val().length >= 7 && newData.val().length <= 13"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+          },
+          "saveCode": {
+            ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 400000"
+          },
+          "exp": {
+            ".validate": "newData.isNumber() && newData.val() > now && newData.val() < now + 660000"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       },
       "links": {
@@ -20,15 +30,29 @@
         "$tag": {
           ".write": "($tag.beginsWith('WK-') || $tag.beginsWith('TAMU-')) && $tag.length >= 7 && $tag.length <= 13",
           ".validate": "newData.hasChildren(['tag','name','channels','at']) && newData.child('tag').val() == $tag",
-          "tag": { ".validate": "newData.isString() && (newData.val().beginsWith('WK-') || newData.val().beginsWith('TAMU-')) && newData.val().length >= 7 && newData.val().length <= 13" },
-          "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
-          "channels": {
-            "wa": { ".validate": "newData.isBoolean()" },
-            "tg": { ".validate": "newData.isBoolean()" },
-            "$other": { ".validate": false }
+          "tag": {
+            ".validate": "newData.isString() && (newData.val().beginsWith('WK-') || newData.val().beginsWith('TAMU-')) && newData.val().length >= 7 && newData.val().length <= 13"
           },
-          "at": { ".validate": "newData.isNumber() && newData.val() <= now + 300000" },
-          "$other": { ".validate": false }
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+          },
+          "channels": {
+            "wa": {
+              ".validate": "newData.isBoolean()"
+            },
+            "tg": {
+              ".validate": "newData.isBoolean()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "at": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 300000"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       },
       "players": {
@@ -36,19 +60,35 @@
           ".read": true,
           ".write": "newData.exists() && ($tag.beginsWith('WK-') || $tag.beginsWith('TAMU-')) && $tag.length >= 7 && $tag.length <= 13",
           ".validate": "newData.hasChildren(['saveCode','updatedAt'])",
-          "saveCode": { ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 400000" },
-          "updatedAt": { ".validate": "newData.isNumber() && newData.val() <= now + 300000" },
-          "botUpdatedAt": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now + 300000" },
+          "saveCode": {
+            ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 400000"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 300000"
+          },
+          "botUpdatedAt": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now + 300000"
+          },
           "queue": {
             "$i": {
               ".validate": "newData.hasChildren(['text','channel','at'])",
-              "text": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120" },
-              "channel": { ".validate": "newData.isString() && (newData.val() == 'wa' || newData.val() == 'tg')" },
-              "at": { ".validate": "newData.isNumber() && newData.val() <= now + 300000" },
-              "$other": { ".validate": false }
+              "text": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
+              },
+              "channel": {
+                ".validate": "newData.isString() && (newData.val() == 'wa' || newData.val() == 'tg')"
+              },
+              "at": {
+                ".validate": "newData.isNumber() && newData.val() <= now + 300000"
+              },
+              "$other": {
+                ".validate": false
+              }
             }
           },
-          "$other": { ".validate": false }
+          "$other": {
+            ".validate": false
+          }
         }
       },
       "plaza": {
@@ -56,12 +96,24 @@
         "$tag": {
           ".write": "($tag.beginsWith('WK-') || $tag.beginsWith('TAMU-')) && $tag.length >= 7 && $tag.length <= 13",
           ".validate": "newData.hasChildren(['name','x','z','face','at'])",
-          "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
-          "x": { ".validate": "newData.isNumber() && newData.val() >= -2000 && newData.val() <= 2000" },
-          "z": { ".validate": "newData.isNumber() && newData.val() >= -500 && newData.val() <= 500" },
-          "face": { ".validate": "newData.isNumber() && newData.val() >= -7 && newData.val() <= 7" },
-          "at": { ".validate": "newData.isNumber() && newData.val() <= now + 300000" },
-          "$other": { ".validate": false }
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+          },
+          "x": {
+            ".validate": "newData.isNumber() && newData.val() >= -2000 && newData.val() <= 2000"
+          },
+          "z": {
+            ".validate": "newData.isNumber() && newData.val() >= -500 && newData.val() <= 500"
+          },
+          "face": {
+            ".validate": "newData.isNumber() && newData.val() >= -7 && newData.val() <= 7"
+          },
+          "at": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 300000"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       },
       "plazaScores": {
@@ -69,13 +121,46 @@
         "$tag": {
           ".write": "($tag.beginsWith('WK-') || $tag.beginsWith('TAMU-')) && $tag.length >= 7 && $tag.length <= 13",
           ".validate": "newData.hasChildren(['name','klik','at'])",
-          "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
-          "klik": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300" },
-          "at": { ".validate": "newData.isNumber() && newData.val() <= now + 300000" },
-          "$other": { ".validate": false }
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+          },
+          "klik": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300"
+          },
+          "at": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 300000"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       },
-      "$other": { ".read": false, ".write": false }
+      "$other": {
+        ".read": false,
+        ".write": false
+      },
+      "chat": {
+        ".read": true,
+        "$id": {
+          ".write": "newData.exists()",
+          ".validate": "newData.hasChildren(['name','tag','text','at'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+          },
+          "tag": {
+            ".validate": "newData.isString() && newData.val().length >= 4 && newData.val().length <= 13"
+          },
+          "text": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
+          },
+          "at": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 300000"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }
