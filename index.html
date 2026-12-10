@@ -15657,6 +15657,18 @@ requestAnimationFrame(loop);
       ov.style.pointerEvents='none';
       ov.classList.remove('show');
       clearInterval(iv);
+      /* anti blank screen: pastikan ada yang tampil */
+      setTimeout(function(){
+        try{
+          var acc=document.getElementById('accountScreen');
+          var accTampil=acc&&getComputedStyle(acc).display!=='none';
+          var cut=document.getElementById('cutscene');
+          var cutTampil=cut&&cut.classList.contains('show');
+          var started=(typeof S!=='undefined'&&S.started);
+          if(!accTampil&&!cutTampil&&!started&&
+             typeof showAccountScreen==='function')showAccountScreen();
+        }catch(e){}
+      },600);
     }
   },500);
   /* transisi adegan juga dijaga: maksimal 3 detik */
