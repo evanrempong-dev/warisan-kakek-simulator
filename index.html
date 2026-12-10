@@ -16472,5 +16472,21 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir mode ilustrasi ===== -->
+<!-- ===== ARAH VISUAL GABUNGAN: hangat referensi + warung terbuka ===== -->
+<style>
+canvas{filter:saturate(1.18) contrast(1.05) sepia(.14) hue-rotate(-4deg)}
+#warmVignette{position:fixed;inset:0;z-index:5;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 42%,transparent 52%,
+  rgba(120,53,15,.20) 88%,rgba(80,35,10,.34) 100%),
+  linear-gradient(180deg,rgba(255,183,77,.10),transparent 34%,
+  transparent 72%,rgba(120,53,15,.14))}
+</style>
+<script>
+(function(){
+  var v=document.createElement('div');v.id='warmVignette';
+  document.body.appendChild(v);
+})();
+</script>
+<!-- ===== akhir arah visual gabungan ===== -->
 </body>
 </html>
