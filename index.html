@@ -14951,5 +14951,39 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir tombol tutup panel ===== -->
+<!-- ===== TOMBOL DUKUNG DEVELOPER ===== -->
+<style>
+#dukungBtn{position:fixed;right:12px;top:150px;z-index:30;
+  padding:9px 14px;border-radius:999px;border:2px solid #fff3d6;
+  background:linear-gradient(180deg,#ff7eb6,#e91e63);color:#fff;
+  font-family:'Fredoka',sans-serif;font-weight:700;font-size:13px;
+  box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}
+@media (max-width:900px){#dukungBtn{top:150px;right:8px;padding:8px 12px;font-size:12.5px}}
+</style>
+<script>
+(function(){
+  var b=document.createElement('button');
+  b.id='dukungBtn';b.textContent='💕 Dukung Developer';
+  b.onclick=function(){window.dukungKami();};
+  document.body.appendChild(b);
+  window.dukungKami=function(){
+    showModal({kicker:'Warisan Kakek Simulator',
+      title:'Dukung Developer 🙏💕',
+      body:'Terima kasih sudah memainkan dan menjaga kampung ini tetap hidup!<br><br>'+
+        'Kalau berkenan mendukung pengembangan game ini, silakan transfer ke '+
+        '<b>ShopeePay 081511682352</b>.<br><br>'+
+        '<b>Semua nominal diterima</b> dengan penuh syukur 🙏💕<br><br>'+
+        'Dukunganmu dipakai untuk server, fitur baru, dan update berikutnya. '+
+        'Saran & kritik juga boleh ke nomor yang sama ya!',
+      choices:[
+        {label:'Salin Nomor ShopeePay',fn:function(){
+          try{navigator.clipboard.writeText('081511682352');
+            toast('Nomor ShopeePay tersalin: 081511682352');}
+          catch(e){toast('Nomor ShopeePay: 081511682352');}}},
+        {label:'Siap, lanjut main!'}]});
+  };
+})();
+</script>
+<!-- ===== akhir tombol dukung developer ===== -->
 </body>
 </html>
