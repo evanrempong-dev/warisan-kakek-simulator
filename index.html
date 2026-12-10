@@ -15127,5 +15127,178 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir sesi persisten ===== -->
+<!-- ===== PORTAL PLAZA + TOKO OUTFIT + FORMULIR KRITIK SARAN ===== -->
+<style>
+#portalBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:170px;
+  z-index:32;display:none;padding:13px 22px;border-radius:999px;
+  border:2.5px solid #e1bee7;background:linear-gradient(180deg,#ab47bc,#6a1b9a);
+  color:#fff;font-family:'Fredoka',sans-serif;font-weight:700;font-size:15px;
+  box-shadow:0 0 24px rgba(171,71,188,.8);cursor:pointer}
+#saranBtn{position:fixed;right:12px;top:198px;z-index:30;padding:9px 14px;
+  border-radius:999px;border:2px solid #fff3d6;
+  background:linear-gradient(180deg,#ffb74d,#f57c00);color:#fff;
+  font-family:'Fredoka',sans-serif;font-weight:700;font-size:13px;
+  box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}
+@media (max-width:900px){#saranBtn{right:8px;top:198px;padding:8px 12px;font-size:12.5px}}
+.outfitRow{display:flex;align-items:center;gap:8px;padding:7px 0;
+  border-bottom:1px solid rgba(255,255,255,.12)}
+</style>
+<script>
+(function(){
+  /* ---------- formulir kritik & saran ---------- */
+  var sb=document.createElement('button');
+  sb.id='saranBtn';sb.textContent='✉️ Kritik & Saran';
+  sb.onclick=function(){
+    showModal({kicker:'Warisan Kakek Simulator',title:'Kritik & Saran ✉️',
+      body:'Game ini di-update <b>tiap 2 hari</b> berdasarkan masukan kalian!<br><br>'+
+        '<label style="font-weight:900">Kategori</label><br>'+
+        '<select id="saranKat" style="width:100%;padding:10px;border-radius:10px;margin:4px 0 10px">'+
+        '<option>Bug / error</option><option>Saran fitur</option>'+
+        '<option>Visual / tampilan</option><option>Lainnya</option></select>'+
+        '<label style="font-weight:900">Pesanmu</label><br>'+
+        '<textarea id="saranPesan" rows="4" maxlength="600" '+
+        'placeholder="Tulis kritik atau saranmu di sini..." '+
+        'style="width:100%;padding:10px;border-radius:10px;margin-top:4px"></textarea>',
+      choices:[
+        {label:'Kirim via WhatsApp',fn:function(){
+          var kat=(document.getElementById('saranKat')||{}).value||'Lainnya';
+          var pesan=(document.getElementById('saranPesan')||{}).value||'';
+          if(!pesan.trim()){toast('Tulis pesannya dulu ya.');return;}
+          var teks='Halo! Kritik & saran Warisan Kakek Simulator%0A'+
+            'Kategori: '+encodeURIComponent(kat)+'%0A'+
+            encodeURIComponent(pesan);
+          window.open('https://wa.me/6281511682352?text='+teks,'_blank');
+          toast('Terima kasih masukannya! 🙏');
+        }},
+        {label:'Nanti aja'}]});
+  };
+  document.body.appendChild(sb);
+
+  /* ---------- portal ke plaza ---------- */
+  var pb=document.createElement('button');
+  pb.id='portalBtn';pb.textContent='🌀 Masuk Portal Plaza';
+  pb.onclick=function(){
+    if(typeof angkotKe==='function')angkotKe('plaza','Plaza Kampung');
+  };
+  document.body.appendChild(pb);
+  var portalPos=null,portalMesh=null,scene=null,collected=[];
+  if(window.THREE){
+    ['Mesh','Group'].forEach(function(k){
+      var Orig=THREE[k];
+      THREE[k]=function(){var o=new Orig(...arguments);
+        collected.push(o);return o;};
+      THREE[k].prototype=Orig.prototype;
+    });
+  }
+  function findScene(){
+    if(scene)return scene;
+    for(var i=collected.length-1;i>=0;i--){
+      var r=collected[i];
+      while(r&&r.parent)r=r.parent;
+      if(r&&r.isScene){scene=r;break;}
+    }
+    return scene;
+  }
+  function buildPortal(){
+    if(portalMesh||!window.THREE||!window.__plazaCenter)return;
+    var sc=findScene();if(!sc)return;
+    var c=window.__plazaCenter();
+    var roadZ=c.z-14.5;
+    portalPos={x:16,z:roadZ-2.5};
+    var g=new THREE.Group();
+    var ring=new THREE.Mesh(new THREE.TorusGeometry(1.6,.16,10,40),
+      new THREE.MeshBasicMaterial({color:0xab47bc}));
+    ring.position.set(portalPos.x,1.9,portalPos.z);
+    var disc=new THREE.Mesh(new THREE.CircleGeometry(1.45,32),
+      new THREE.MeshBasicMaterial({color:0xce93d8,transparent:true,opacity:.55,
+        side:THREE.DoubleSide}));
+    disc.position.copy(ring.position);
+    var base=new THREE.Mesh(new THREE.CylinderGeometry(1.9,2.1,.25,24),
+      new THREE.MeshStandardMaterial({color:0x4a148c,roughness:.8}));
+    base.position.set(portalPos.x,.12,portalPos.z);
+    g.add(ring);g.add(disc);g.add(base);
+    sc.add(g);portalMesh=g;
+  }
+  setInterval(function(){
+    buildPortal();
+    if(portalMesh){
+      portalMesh.children[0].rotation.z+=.04;
+      portalMesh.children[1].rotation.z-=.025;
+    }
+    var near=false;
+    if(portalPos&&typeof P!=='undefined'&&typeof S!=='undefined'&&
+       S.started&&S.mode==='keliling'&&window.__plazaCenter){
+      var d=window.__plazaCenter().d;
+      var px=(P.u-.5)*d.w,pz=(P.v-.5)*d.d;
+      near=Math.hypot(px-portalPos.x,pz-portalPos.z)<4.5;
+    }
+    pb.style.display=near?'block':'none';
+  },400);
+
+  /* ---------- toko outfit di plaza ---------- */
+  var OUTFITS=[
+    {id:'batik',nm:'👕 Batik Kampung',price:25000},
+    {id:'juragan',nm:'🤠 Topi Juragan',price:40000},
+    {id:'koko',nm:'🕌 Baju Koko',price:35000},
+    {id:'haji',nm:'🧕 Sorban Haji',price:75000},
+    {id:'sultan',nm:'👑 Mahkota Sultan Plaza',price:150000},
+    {id:'kucing',nm:'🐱 Telinga Kucing',price:20000}
+  ];
+  var OUTFIT_VIS={
+    batik:{shirt:'#8d5a2b',pants:'#37474f'},
+    juragan:{shirt:'#6d4c41',cap:0x5d4037,pants:'#263238'},
+    koko:{shirt:'#f5f5f5',peci:true,sarung:true},
+    haji:{shirt:'#ffffff',peci:true,sarung:true},
+    sultan:{shirt:'#ffd54f',cap:0xffb300,pants:'#4a148c'},
+    kucing:{shirt:'#f48fb1',cap:0xec407a,pants:'#880e4f'}
+  };
+  window.pakaiOutfitVisual=function(){
+    if(S.outfit&&OUTFIT_VIS[S.outfit]&&window.applyKostumVisual)
+      applyKostumVisual(OUTFIT_VIS[S.outfit]);
+  };
+  var outfitApplied=false;
+  setInterval(function(){
+    if(!outfitApplied&&typeof S!=='undefined'&&S.started&&S.outfit){
+      outfitApplied=true;pakaiOutfitVisual();
+    }
+  },2000);
+  window.beliOutfit=function(id){
+    var o=OUTFITS.find(function(x){return x.id===id;});if(!o)return;
+    if(!S.outfitOwned)S.outfitOwned={};
+    if(S.outfitOwned[id]){S.outfit=id;pakaiOutfitVisual();toast('Outfit dipakai: '+o.nm+' — ikut pulang ke kampung!');}
+    else{
+      if(typeof spend==='function'&&spend(o.price)){
+        S.outfitOwned[id]=true;S.outfit=id;pakaiOutfitVisual();
+        toast('Outfit dibeli & dipakai: '+o.nm);
+        if(window.updateHUD)updateHUD();
+      }else toast('Saldo tidak cukup untuk '+o.nm);
+    }
+    renderOutfitShop();
+  };
+  function renderOutfitShop(){
+    var el=document.getElementById('outfitShop');if(!el)return;
+    if(!S.outfitOwned)S.outfitOwned={};
+    el.innerHTML='<div style="font-weight:900;margin:10px 0 4px">👗 Toko Outfit Plaza</div>'+
+      OUTFITS.map(function(o){
+        var owned=S.outfitOwned[o.id],worn=S.outfit===o.id;
+        return '<div class="outfitRow"><div style="flex:1">'+o.nm+'</div>'+
+          '<button class="btn small" onclick="beliOutfit(\''+o.id+'\')">'+
+          (worn?'Dipakai ✓':owned?'Pakai':'Rp'+o.price.toLocaleString('id-ID'))+
+          '</button></div>';
+      }).join('')+
+      '<div style="font-size:11.5px;opacity:.8;margin-top:6px">Outfit tersimpan di save-mu dan ikut ke mana pun kamu main.</div>';
+  }
+  new MutationObserver(function(){
+    var panel=document.getElementById('plazaPanel');
+    if(panel&&panel.style.display!=='none'&&
+       !document.getElementById('outfitShop')){
+      var div=document.createElement('div');div.id='outfitShop';
+      panel.appendChild(div);renderOutfitShop();
+    }
+  }).observe(document.body,{childList:true,subtree:true,
+    attributes:true,attributeFilter:['style']});
+})();
+</script>
+<!-- ===== akhir portal/outfit/saran ===== -->
 </body>
 </html>
