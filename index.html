@@ -14902,9 +14902,20 @@ requestAnimationFrame(loop);
       return{ok:false,msg:'Login Google gagal. Coba lagi sebentar lagi ya.'};
     }
   };
-  /* hasil redirect (HP yang popup-nya diblokir) */
+  /* sesi Google persisten: refresh/ganti jaringan tetap masuk */
   loadSDK().then(function(){
-    return ensureApp().getRedirectResult();
+    var auth=ensureApp();
+    try{auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);}catch(e){}
+    auth.onAuthStateChanged(function(user){
+      if(!user)return;
+      if(typeof currentAccount!=='undefined'&&currentAccount&&
+         !currentAccount.guest)return;
+      var r=applyGoogleUser(user);
+      if(window.toast)toast(r.msg);
+      if(typeof hideAccountScreen==='function')hideAccountScreen();
+      if(typeof finishBoot==='function')finishBoot();
+    });
+    return auth.getRedirectResult();
   }).then(function(cred){
     if(cred&&cred.user){
       var r=applyGoogleUser(cred.user);
