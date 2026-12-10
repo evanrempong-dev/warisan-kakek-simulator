@@ -15459,7 +15459,7 @@ requestAnimationFrame(loop);
   }
   function poll(){
     if(!open||!base())return;
-    fetch(base()+'/warisanKakek/chat.json?orderBy=%22at%22&limitToLast=50')
+    fetch(base()+'/warisanKakek/chat.json')
       .then(function(r){return r.json();})
       .then(render).catch(function(){});
   }
