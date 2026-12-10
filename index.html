@@ -2514,7 +2514,7 @@ const JOB_PLACE={paket:['tetangga','Rumah Tetangga'],ojek:['posronda','Pos Ronda
  cuciMotor:['bengkel','Bengkel'],parkir:['posronda','Pos Ronda'],masjid:['masjid','Masjid'],
  rongsok:['tetangga','Gang Kampung (rongsok)'],tambalBan:['bengkel','Pinggir Jalan Bengkel'],
  silver:['posronda','Perempatan Kampung'],pakOgah:['posronda','Perempatan Kampung']};
-function jamTxt(m){return String(Math.floor(m/60)).padStart(2,'0')+'.'+
+function jamTxt(m){m=Math.floor(m);return String(Math.floor(m/60)).padStart(2,'0')+'.'+
   String(m%60).padStart(2,'0');}
 function jobOpenNow(j){return !j.jam||(S.clock>=j.jam[0]&&S.clock<=j.jam[1]);}
 function goSideJob(id){
@@ -16236,17 +16236,9 @@ requestAnimationFrame(loop);
         info.textContent='🌆 Kota • '+aktif.length+' pemain online';
       }).catch(function(){});
   },4000);
-  /* menu garis tiga: perjalanan ke kota */
-  var iv=setInterval(function(){
-    var menu=document.getElementById('hamburgerMenu');
-    if(!menu)return;
-    if(!document.getElementById('hmKota')){
-      var b=document.createElement('button');
-      b.id='hmKota';b.textContent='🌆 Bab 11 — Pergi ke Kota (Multiplayer)';
-      b.onclick=function(){menu.style.display='none';window.__keKota();};
-      menu.appendChild(b);
-    }
-  },800);
+  /* menu garis tiga: perjalanan ke kota DIHAPUS atas permintaan pemilik
+     (jangan suntikkan tombol Bab 11 lagi; penyembunyi interval 60 detik
+     tidak cukup karena tombol muncul lagi setelah interval berhenti) */
 
   /* ---------- bangunan kota di realm-nya ---------- */
   if(!window.THREE)return;
@@ -16590,8 +16582,8 @@ function build(scene){
 })();
 </script>
 
-<style>#kotaBtn,#pulangKampungBtn{display:none!important}</style>
-<script>/* Bab 11 Kota ditiadakan atas permintaan pemilik */(function(){var iv=setInterval(function(){document.querySelectorAll('button').forEach(function(b){if(/Bab 11|Pergi ke Kota|Pulang ke Kampung/.test(b.textContent))b.style.display='none';});},800);setTimeout(function(){clearInterval(iv);},60000);})();</script>
+<style>#kotaBtn,#pulangKampungBtn,#kotaBackBtn,#hmKota{display:none!important}</style>
+<script>/* Bab 11 Kota ditiadakan atas permintaan pemilik */(function(){setInterval(function(){document.querySelectorAll('#hmKota,#pulangKampungBtn,#kotaBackBtn').forEach(function(b){b.style.display='none';});},800);})();</script>
 
 <style>
 #manualServe{position:fixed;inset:0;z-index:9998;background:rgba(20,12,6,.55);display:none;align-items:center;justify-content:center;padding:14px}
