@@ -16063,5 +16063,27 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir kampung rame ===== -->
+<!-- ===== PRESENCE ONLINE: hitung pemain aktif di kampung ===== -->
+<script>
+(function(){
+  function base(){
+    var c=(typeof ONLINE_CONFIG!=='undefined'&&ONLINE_CONFIG.firebase)||null;
+    return c&&c.databaseURL?String(c.databaseURL).replace(/\/+$/,''):'';
+  }
+  setInterval(function(){
+    try{
+      if(typeof S==='undefined'||!S.started||!base())return;
+      var acc=(typeof currentAccount!=='undefined'&&currentAccount)||null;
+      if(!acc||!acc.tag)return;
+      var md=window.mapData?window.mapData():null;
+      fetch(base()+'/warisanKakek/plaza/'+acc.tag+'.json',{
+        method:'PUT',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({name:acc.name,x:md?md.player.u*44:0,
+          z:md?md.player.v*31:0,face:0,at:Date.now()})}).catch(function(){});
+    }catch(e){}
+  },15000);
+})();
+</script>
+<!-- ===== akhir presence online ===== -->
 </body>
 </html>
