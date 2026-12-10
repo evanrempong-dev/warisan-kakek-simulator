@@ -15518,5 +15518,71 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir chat global ===== -->
+<!-- ===== MENU GARIS TIGA: dukung, kritik, chat, pecel (rahasia) ===== -->
+<style>
+#dukungBtn,#saranBtn,#chatBtn,#pecelBtn{display:none!important}
+#hamburgerBtn{position:fixed;right:12px;top:150px;z-index:31;width:46px;height:46px;
+  border-radius:14px;border:2px solid #fff3d6;cursor:pointer;
+  background:linear-gradient(180deg,#8d6e63,#5d4037);color:#fff;
+  font-size:22px;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+@media (max-width:900px){#hamburgerBtn{right:8px;top:150px;width:42px;height:42px}}
+#hamburgerMenu{position:fixed;right:12px;top:204px;z-index:46;width:min(260px,86vw);
+  display:none;flex-direction:column;gap:8px;padding:12px;border-radius:18px;
+  background:rgba(24,18,12,.97);border:1.5px solid rgba(255,255,255,.25);
+  box-shadow:0 16px 40px rgba(0,0,0,.5)}
+#hamburgerMenu button{padding:13px 14px;border-radius:13px;border:none;cursor:pointer;
+  text-align:left;font-family:'Fredoka',sans-serif;font-weight:700;font-size:15px;
+  background:rgba(255,255,255,.10);color:#fff}
+#hamburgerMenu button:active{background:rgba(255,255,255,.22)}
+</style>
+<script>
+(function(){
+  var btn=document.createElement('button');
+  btn.id='hamburgerBtn';btn.textContent='☰';
+  btn.setAttribute('aria-label','Menu');
+  document.body.appendChild(btn);
+  var menu=document.createElement('div');
+  menu.id='hamburgerMenu';
+  document.body.appendChild(menu);
+  function bab9Selesai(){
+    try{
+      var u=S.unlocked||{};
+      return !!(S.warkopOpen&&u.kos&&u.warteg&&u.bengkel&&u.empang&&u.ayam&&
+        S.angOpen&&S.day>=45&&S.trust>=60);
+    }catch(e){return false;}
+  }
+  function render(){
+    var items=[
+      {id:'hmChat',label:'💬 Chat Global',fn:function(){
+        var b=document.getElementById('chatBtn');if(b)b.click();}},
+      {id:'hmSaran',label:'✉️ Kritik & Saran',fn:function(){
+        var b=document.getElementById('saranBtn');if(b)b.click();}},
+      {id:'hmDukung',label:'💕 Dukung Developer',fn:function(){
+        var b=document.getElementById('dukungBtn');if(b)b.click();}}
+    ];
+    if(bab9Selesai()||(S.pecel&&S.pecel.owned))
+      items.push({id:'hmPecel',label:'🐟 Pecel Lele Kakek',fn:function(){
+        var b=document.getElementById('pecelBtn');if(b)b.click();}});
+    menu.innerHTML='';
+    items.forEach(function(it){
+      var b=document.createElement('button');
+      b.id=it.id;b.textContent=it.label;
+      b.onclick=function(){menu.style.display='none';it.fn();};
+      menu.appendChild(b);
+    });
+  }
+  btn.onclick=function(){
+    var open=menu.style.display==='flex';
+    if(!open)render();
+    menu.style.display=open?'none':'flex';
+  };
+  document.addEventListener('click',function(e){
+    if(menu.style.display==='flex'&&
+       !menu.contains(e.target)&&e.target!==btn)
+      menu.style.display='none';
+  });
+})();
+</script>
+<!-- ===== akhir menu garis tiga ===== -->
 </body>
 </html>
