@@ -1592,8 +1592,30 @@ function setWeather(w,quiet){
   if(!quiet&&S.started)toast(WEATHER[w].icon+' Cuaca berubah: '+WEATHER[w].nm+'. '+WEATHER[w].fx);
   updateHUD();
 }
+function universalWeather(){
+  /* cuaca sama untuk semua pemain: benih dari tanggal + blok 3 jam WIB */
+  const j=jakartaNow();
+  const seedStr=j.tgl+'-'+j.bln+'-'+Math.floor(j.hh/3);
+  let h=2166136261;
+  for(let i=0;i<seedStr.length;i++){h^=seedStr.charCodeAt(i);h=Math.imul(h,16777619);}
+  const table=j.hh<6?[['kabut',3],['cerah',3],['mendung',2]]
+    :j.hh<11?[['cerah',6],['panas',2],['mendung',2]]
+    :j.hh<15?[['panas',5],['cerah',4],['mendung',2]]
+    :j.hh<18?[['mendung',4],['hujan',3],['cerah',2],['badai',1]]
+    :[['cerah',4],['mendung',3],['hujan',2],['badai',1]];
+  let total=0;for(const t of table)total+=t[1];
+  let r=(h>>>0)%total;
+  for(const t of table){if(r<t[1])return t[0];r-=t[1];}
+  return 'cerah';
+}
 function checkWeather(){
-  if(S.started&&S.clock>=S.weatherUntil)setWeather(S.forecast||rollWeather(S.clock/60));
+  const w=universalWeather();
+  if(S.weather!==w){S.weather=w;
+    if(S.started)toast('Cuaca berubah: '+WEATHER[w].icon+' '+WEATHER[w].nm+'. '+WEATHER[w].fx);
+    updateHUD();}
+  const j=jakartaNow();
+  S.weatherUntil=(Math.floor(j.hh/3)+1)*180;
+  S.forecast=w;
 }
 function weatherFactor(){
   return{cerah:1,panas:1.06,mendung:.92,hujan:.72,badai:.42,kabut:.85}[S.weather]||1;
@@ -14128,5 +14150,434 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir sinkronisasi Firebase ===== -->
+<!-- ================================================================
+     PROTOTYPE PLAZA — di Lapangan kampung: air mancur, panggung
+     acara, bar jus & kopi, booth mini games, lampu gantung.
+     Pemain lain yang sedang di plaza terlihat (presence Firebase),
+     jam & cuaca universal WIB. Mini games + bar + jadwal acara
+     lewat tombol Plaza.
+     ================================================================ -->
+<style>
+  #plazaBtn{position:fixed;right:12px;bottom:118px;z-index:60;
+    background:linear-gradient(180deg,#7b1fa2,#4a148c);color:#fff;
+    border:3px solid #fff;border-radius:999px;padding:10px 16px;
+    font-family:Fredoka,sans-serif;font-weight:700;font-size:15px;
+    box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer}
+  #plazaPanel{position:fixed;inset:0;z-index:90;display:none;
+    background:rgba(20,10,40,.55);align-items:flex-end;justify-content:center}
+  #plazaPanel.show{display:flex}
+  #plazaCard{background:#fff8ec;width:min(560px,96vw);max-height:88dvh;
+    overflow:auto;border-radius:22px 22px 0 0;padding:18px;
+    font-family:Nunito,sans-serif;color:#263238}
+  #plazaCard h2{font-family:Fredoka,sans-serif;margin:0 0 2px;color:#4a148c}
+  #plazaCard .sub{font-size:13px;color:#6d4c41;margin-bottom:10px}
+  .plazaSec{font-family:Fredoka,sans-serif;color:#6a1b9a;margin:14px 0 6px}
+  .plazaRow{display:flex;gap:8px;flex-wrap:wrap}
+  .plazaItem{flex:1 1 150px;background:#fff;border:2px solid #e1bee7;
+    border-radius:14px;padding:10px}
+  .plazaItem b{display:block;font-size:14px}
+  .plazaItem span{font-size:12px;color:#6d4c41;display:block;margin:2px 0 8px}
+  .plazaBtn2{background:#7b1fa2;color:#fff;border:none;border-radius:999px;
+    padding:8px 14px;font-weight:800;cursor:pointer}
+  .plazaBtn2:disabled{opacity:.45}
+  #plazaGame{background:#f3e5f5;border-radius:14px;padding:12px;margin-top:10px;
+    display:none;font-size:14px}
+  #plazaGame input{padding:8px;border-radius:10px;border:2px solid #ce93d8;
+    width:110px;font-weight:800}
+  .plazaEvent{display:flex;justify-content:space-between;padding:6px 10px;
+    background:#fff;border-radius:10px;margin:4px 0;font-size:13px;font-weight:700}
+  .plazaEvent.live{background:#ffe082;border:2px solid #ffb300}
+</style>
+<button id="plazaBtn" type="button">🎪 Plaza</button>
+<div id="plazaPanel"><div id="plazaCard"></div></div>
+<script>
+(function(){
+  if(window.__plaza)return;window.__plaza=true;
+
+  /* ---------- tangkap scene ---------- */
+  var scene=null,seen=[];
+  if(window.THREE){
+    ['Mesh','Group','Points'].forEach(function(k){
+      var Orig=THREE[k];
+      THREE[k]=class extends Orig{constructor(){super(...arguments);
+        if(seen.length<400)seen.push(this);}};
+    });
+  }
+  function findScene(){
+    if(scene)return scene;
+    for(var i=0;i<seen.length;i++){var o=seen[i];
+      while(o){if(o.isScene){scene=o;return scene;}o=o.parent;}}
+    return null;
+  }
+  function dimsNow(){
+    var portrait=innerHeight>innerWidth;
+    return portrait?{w:25,d:44,portrait:true}:{w:44,d:31,portrait:false};
+  }
+  function plazaRect(){
+    try{
+      var data=window.mapData();
+      var lap=(data.pois||[]).filter(function(p){return p.label==='Lapangan';})[0];
+      if(lap)return lap;
+    }catch(e){}
+    return{u:1.1,v:1.15,w:.5,h:.4};
+  }
+  function plazaCenter(){
+    /* plaza di seberang jalan depan Warung Kakek, gampang dijangkau */
+    var d=dimsNow(),data=window.mapData();
+    var warung=(data.biz||[]).filter(function(b){return b.label==='Warung';})[0];
+    var roadZ=(data.roadY-.5)*d.d;
+    var x=warung?(warung.u+warung.w/2-.5)*d.w:0;
+    return{x:x,z:roadZ+14.5,w:17,dep:15,d:d,r:warung};
+  }
+  function mat(c,rough){return new THREE.MeshStandardMaterial(
+    {color:c,roughness:rough==null?.85:rough});}
+  function box(p,w,h,dep,x,y,z,c,ry){
+    var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,dep),mat(c));
+    m.position.set(x,y,z);if(ry)m.rotation.y=ry;
+    m.castShadow=true;m.receiveShadow=true;p.add(m);return m;
+  }
+  function cyl(p,rt,rb,h,x,y,z,c,seg){
+    var m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||16),mat(c));
+    m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;p.add(m);return m;
+  }
+  function sph(p,r,x,y,z,c){
+    var m=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),mat(c));
+    m.position.set(x,y,z);m.castShadow=true;p.add(m);return m;
+  }
+
+  /* ---------- bangun plaza di Lapangan ---------- */
+  var group=null,gkey='',fountain=null,stageLights=[];
+  function build(){
+    if(!findScene()||!window.mapData)return;
+    var c=plazaCenter(),key=c.d.portrait?'P':'L';
+    if(key===gkey&&group)return;
+    gkey=key;
+    if(group){scene.remove(group);group=null;}
+    group=new THREE.Group();scene.add(group);
+    var R=Math.min(c.w,c.dep)*.46;
+    /* lantai plaza melingkar */
+    var floor=new THREE.Mesh(new THREE.CylinderGeometry(R,R,.18,36),
+      mat(0xe8d5b5,.95));
+    floor.position.set(c.x,.09,c.z);floor.receiveShadow=true;group.add(floor);
+    var ring=new THREE.Mesh(new THREE.TorusGeometry(R*.72,.14,8,40),mat(0xb71c1c));
+    ring.rotation.x=Math.PI/2;ring.position.set(c.x,.2,c.z);group.add(ring);
+    /* air mancur tengah */
+    cyl(group,1.7,1.9,.7,c.x,.5,c.z,0x90a4ae,20);
+    var water=cyl(group,1.5,1.5,.16,c.x,.88,c.z,0x29b6f6,20);
+    water.material=new THREE.MeshStandardMaterial({color:0x29b6f6,
+      roughness:.15,transparent:true,opacity:.85});
+    cyl(group,.22,.3,1.5,c.x,1.5,c.z,0x78909c,12);
+    fountain=sph(group,.55,c.x,2.5,c.z,0x81d4fa);
+    fountain.material=water.material;
+    /* panggung acara di sisi belakang */
+    var sz=c.z-R*.78;
+    box(group,7,.7,3,c.x,.45,sz,0x6d4c41);
+    box(group,7.4,.25,3.4,c.x,3.6,sz,0x4a148c);
+    [-3.4,3.4].forEach(function(dx){cyl(group,.14,.14,3,c.x+dx,2.1,sz+1.4,0x37474f,8);});
+    box(group,6.6,1.1,.18,c.x,2.7,sz-1.2,0xffd54f);
+    stageLights=[];
+    [-2.6,0,2.6].forEach(function(dx,i){
+      var lamp=sph(group,.3,c.x+dx,3.25,sz+1.2,[0xff5252,0xffd740,0x69f0ae][i]);
+      lamp.material=new THREE.MeshBasicMaterial({color:[0xff5252,0xffd740,0x69f0ae][i]});
+      stageLights.push(lamp);
+    });
+    /* bar jus & kopi (kiri) + booth mini games (kanan) */
+    function booth(dx,dz,roofC,signC){
+      var x=c.x+dx,z=c.z+dz;
+      box(group,3.4,1.1,1.4,x,.65,z,0x8d5a2b);
+      box(group,3.8,.18,1.9,x,2.75,z,roofC);
+      [-1.6,1.6].forEach(function(px){cyl(group,.09,.09,2.6,x+px,1.4,z+.7,0x5d4037,8);});
+      box(group,3,.6,.14,x,2.25,z+.82,signC);
+      for(var i=0;i<5;i++)
+        cyl(group,.16,.13,.5,x-1.2+i*.6,1.45,z+.3,
+          [0xff7043,0xab47bc,0x26a69a,0xffca28,0x5c6bc0][i],10);
+    }
+    booth(-R*.72,R*.35,0x00897b,0xffecb3);
+    booth(R*.72,R*.35,0x7b1fa2,0xffe082);
+    booth(R*.72,-R*.45,0xc62828,0xfff9c4);
+    /* bangku + lampu taman + umbul-umbul melingkar */
+    for(var i=0;i<8;i++){
+      var a=i/8*Math.PI*2,x=c.x+Math.cos(a)*R*.88,z=c.z+Math.sin(a)*R*.88;
+      box(group,1.8,.16,.55,x,.55,z,0xa9713a,-a);
+      cyl(group,.07,.09,2.6,x,1.3,z,0x37474f,8);
+      var bulb=sph(group,.22,x,2.75,z,0xfff59d);
+      bulb.material=new THREE.MeshBasicMaterial({color:0xfff59d});
+    }
+    for(var j=0;j<24;j++){
+      var a2=j/24*Math.PI*2;
+      var flag=box(group,.5,.65,.05,c.x+Math.cos(a2)*R*.95,3.4,
+        c.z+Math.sin(a2)*R*.95,
+        [0xe53935,0xfb8c00,0xfdd835,0x43a047,0x1e88e5][j%5],-a2);
+      flag.castShadow=false;
+    }
+    /* papan nama PLAZA */
+    box(group,4.6,1,.22,c.x,3.1,c.z+R*.95,0x4a148c);
+    [-2,2].forEach(function(dx){cyl(group,.12,.12,3,c.x+dx,1.5,c.z+R*.95,0x37474f,8);});
+  }
+
+  /* ---------- presence pemain lain (Firebase) ---------- */
+  function fbBase(){
+    var c=(typeof ONLINE_CONFIG!=='undefined'&&ONLINE_CONFIG.firebase)||null;
+    return c&&c.databaseURL?String(c.databaseURL).replace(/\/+$/,''):'';
+  }
+  function fb(method,path,body){
+    if(!fbBase())return Promise.reject(new Error('firebase kosong'));
+    return fetch(fbBase()+'/warisanKakek/'+path+'.json',{method:method,
+      headers:{'Content-Type':'application/json'},
+      body:body===undefined?undefined:JSON.stringify(body)})
+      .then(function(r){return r.json();});
+  }
+  function myTag(){
+    return (typeof currentAccount!=='undefined'&&currentAccount)?
+      currentAccount.tag:'TAMU';
+  }
+  function myName(){
+    return (typeof currentAccount!=='undefined'&&currentAccount)?
+      currentAccount.name:'Tamu';
+  }
+  function inPlaza(){
+    try{
+      var c=plazaCenter(),p=window.mapData().player;
+      var d=c.d,x=(p.u-.5)*d.w,z=(p.v-.5)*d.d;
+      return Math.hypot(x-c.x,z-c.z)<Math.min(c.w,c.dep)*.62;
+    }catch(e){return false;}
+  }
+  var avatars={};
+  function nameSprite(name){
+    var cv=document.createElement('canvas');cv.width=256;cv.height=64;
+    var g=cv.getContext('2d');
+    g.font='900 34px Nunito,sans-serif';g.textAlign='center';
+    g.lineWidth=8;g.strokeStyle='rgba(0,0,0,.65)';
+    g.strokeText(name,128,42);g.fillStyle='#fff';g.fillText(name,128,42);
+    var tex=new THREE.CanvasTexture(cv);
+    var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));
+    sp.scale.set(2.2,.55,1);sp.position.y=2.6;return sp;
+  }
+  function syncPresence(){
+    if(!findScene())return;
+    build();
+    var here=inPlaza();
+    if(here&&typeof P!=='undefined'){
+      fb('PUT','plaza/'+myTag(),{name:myName(),u:P.u,v:P.v,
+        face:P.face||0,at:Date.now()}).catch(function(){});
+    }
+    fb('GET','plaza').then(function(all){
+      if(!all)return;
+      var c=plazaCenter(),now=Date.now(),seenNow={};
+      Object.keys(all).forEach(function(tag){
+        if(tag===myTag())return;
+        var o=all[tag];
+        if(!o||now-(o.at||0)>15000)return;
+        seenNow[tag]=true;
+        var x=(o.u-.5)*c.d.w,z=(o.v-.5)*c.d.d;
+        if(!avatars[tag]){
+          var g=new THREE.Group();
+          try{
+            var person=makePerson({shirt:[0xe53935,0x1e88e5,0x43a047,
+              0xfb8c00,0x8e24aa][tag.length%5],pants:0x37474f});
+            g.add(person.g);
+          }catch(e){sph(g,.45,0,1.2,0,0x1e88e5);}
+          g.add(nameSprite(o.name||tag));
+          scene.add(g);avatars[tag]=g;
+        }
+        avatars[tag].position.set(x,.18,z);
+        avatars[tag].rotation.y=o.face||0;
+      });
+      Object.keys(avatars).forEach(function(tag){
+        if(!seenNow[tag]){scene.remove(avatars[tag]);delete avatars[tag];}
+      });
+      var el=document.getElementById('plazaOnline');
+      if(el)el.textContent=Object.keys(seenNow).length+
+        ' pemain lain di plaza sekarang';
+    }).catch(function(){});
+  }
+  setInterval(syncPresence,3000);
+  setTimeout(syncPresence,4000);
+  /* animasi air mancur + lampu panggung */
+  setInterval(function(){
+    if(fountain){var s=1+Math.sin(Date.now()/280)*.16;
+      fountain.scale.set(s,1.25,s);}
+    stageLights.forEach(function(l,i){
+      l.visible=Math.floor(Date.now()/450+i)%2===0;});
+  },120);
+
+  /* ---------- acara plaza (jadwal universal WIB) ---------- */
+  var EVENTS=[
+    {jam:7,nm:'🌅 Senam Pagi Kampung',desc:'Energi +20 gratis'},
+    {jam:12,nm:'🍜 Festival Kuliner Siang',desc:'Bar & booth diskon 20%'},
+    {jam:16,nm:'🎯 Lomba Mini Games Sore',desc:'Hadiah mini game ×2'},
+    {jam:19,nm:'🎤 Konser Panggung Plaza',desc:'Reputasi +0,1 sekali sehari'},
+    {jam:20,nm:'🧠 Kuis Akbar Kampung',desc:'Hadiah kuis ×2'},
+    {jam:21,nm:'🏮 Pasar Malam Plaza',desc:'Bar buka sampai larut'},
+  ];
+  function liveEvent(){
+    var h=jakartaNow().hh;
+    return EVENTS.filter(function(e){return e.jam===h;})[0]||null;
+  }
+
+  /* ---------- panel plaza: bar, mini games, acara ---------- */
+  var panel=document.getElementById('plazaPanel');
+  var card=document.getElementById('plazaCard');
+  var BAR=[
+    {nm:'🍹 Mocktail Plaza',harga:15000,energi:15},
+    {nm:'☕ Kopi Panggung',harga:10000,energi:10},
+    {nm:'🧋 Es Teh Manis Jumbo',harga:8000,energi:8},
+    {nm:'🥥 Es Kelapa Muda',harga:12000,energi:12},
+  ];
+  function rp(n){return 'Rp'+Math.round(n).toLocaleString('id-ID');}
+  function renderPanel(){
+    var ev=liveEvent(),j=jakartaNow();
+    var diskon=ev&&ev.jam===12?.8:1;
+    card.innerHTML=
+      '<h2>🎪 Plaza Kampung</h2>'+
+      '<div class="sub">Jam '+String(j.hh).padStart(2,'0')+'.'+
+        String(j.mm).padStart(2,'0')+' WIB • <span id="plazaOnline">'+
+        'mengecek pemain lain…</span><br>'+
+        (inPlaza()?'Kamu sedang di plaza. Pemain lain bisa melihatmu!':
+          'Datang ke Lapangan biar terlihat pemain lain.')+'</div>'+
+      (ev?'<div class="plazaEvent live"><span>🔴 SEDANG BERLANGSUNG: '+
+        ev.nm+'</span><span>'+ev.desc+'</span></div>':'')+
+      '<div class="plazaSec">🍹 Bar Plaza</div><div class="plazaRow">'+
+      BAR.map(function(b,i){
+        var harga=Math.round(b.harga*diskon);
+        return '<div class="plazaItem"><b>'+b.nm+'</b><span>'+
+          rp(harga)+' • Energi +'+b.energi+'</span>'+
+          '<button class="plazaBtn2" data-bar="'+i+'">Beli</button></div>';
+      }).join('')+'</div>'+
+      '<div class="plazaSec">🎮 Mini Games</div><div class="plazaRow">'+
+      '<div class="plazaItem"><b>🔢 Tebak Angka</b><span>Tebak 1–100, '+
+        'hadiah sampai '+rp(50000)+'</span>'+
+        '<button class="plazaBtn2" data-game="tebak">Main</button></div>'+
+      '<div class="plazaItem"><b>🧠 Kuis Kampung</b><span>5 soal, '+
+        'hadiah per benar '+rp(10000)+'</span>'+
+        '<button class="plazaBtn2" data-game="kuis">Main</button></div>'+
+      '<div class="plazaItem"><b>⚡ Klik Cepat</b><span>Klik sebanyaknya '+
+        'dalam 10 detik, papan skor bersama</span>'+
+        '<button class="plazaBtn2" data-game="klik">Main</button></div>'+
+      '</div><div id="plazaGame"></div>'+
+      '<div class="plazaSec">📅 Acara Plaza (WIB, sama untuk semua)</div>'+
+      EVENTS.map(function(e){
+        return '<div class="plazaEvent'+(ev===e?' live':'')+'"><span>'+
+          String(e.jam).padStart(2,'0')+'.00 '+e.nm+'</span><span>'+
+          e.desc+'</span></div>';
+      }).join('')+
+      '<div style="text-align:right;margin-top:14px">'+
+      '<button class="plazaBtn2" id="plazaClose">Tutup</button></div>';
+    document.getElementById('plazaClose').onclick=function(){
+      panel.classList.remove('show');};
+    card.querySelectorAll('[data-bar]').forEach(function(btn){
+      btn.onclick=function(){
+        var b=BAR[Number(btn.dataset.bar)];
+        var harga=Math.round(b.harga*diskon);
+        if(typeof spend==='function'&&spend(harga)){
+          S.energy=Math.min(100,S.energy+b.energi);
+          if(window.toast)toast(b.nm+' diminum. Energi +'+b.energi+'.');
+          if(window.updateHUD)updateHUD();
+        }else if(window.toast)toast('Saldo tidak cukup buat '+b.nm+'.');
+      };
+    });
+    card.querySelectorAll('[data-game]').forEach(function(btn){
+      btn.onclick=function(){startGame(btn.dataset.game);};
+    });
+    syncPresence();
+  }
+  document.getElementById('plazaBtn').onclick=function(){
+    renderPanel();panel.classList.add('show');
+  };
+  panel.addEventListener('click',function(e){
+    if(e.target===panel)panel.classList.remove('show');
+  });
+
+  /* ---------- mini games ---------- */
+  var gameEl=function(){return document.getElementById('plazaGame');};
+  function prize(mult){
+    var ev=liveEvent();
+    return mult*((ev&&(ev.jam===16||ev.jam===20))?2:1);
+  }
+  function startGame(kind){
+    var el=gameEl();el.style.display='block';
+    if(kind==='tebak'){
+      var target=1+Math.floor(Math.random()*100),tries=0;
+      el.innerHTML='<b>🔢 Tebak angka 1–100</b><br><br>'+
+        '<input id="pgIn" type="number" min="1" max="100"> '+
+        '<button class="plazaBtn2" id="pgGo">Tebak</button> '+
+        '<span id="pgMsg"></span>';
+      document.getElementById('pgGo').onclick=function(){
+        var v=Number(document.getElementById('pgIn').value);tries++;
+        var msg=document.getElementById('pgMsg');
+        if(v===target){
+          var hadiah=prize(tries<=5?50000:tries<=8?25000:10000);
+          S.tunai+=hadiah;
+          msg.textContent='🎉 Benar dalam '+tries+' tebakan! Hadiah '+rp(hadiah);
+          if(window.updateHUD)updateHUD();
+        }else msg.textContent=(v<target?'Terlalu kecil ⬆':'Terlalu besar ⬇')+
+          ' (tebakan ke-'+tries+')';
+      };
+    }
+    if(kind==='kuis'){
+      var soal=[
+        ['Ibu kota Indonesia?',['Jakarta','Bandung','Surabaya'],0],
+        ['Harga gas LPG 3 kg di warung Kakek?',['Rp15.000','Rp21.000','Rp30.000'],1],
+        ['Berapa hari tenggat utang Kakek?',['30 hari','60 hari','90 hari'],2],
+        ['Minuman khas angkringan?',['Kopi joss','Espresso','Matcha'],0],
+        ['Plaza kampung ada di mana?',['Pasar','Lapangan','Masjid'],1],
+      ];
+      var idx=0,benar=0;
+      function show(){
+        if(idx>=soal.length){
+          var hadiah=prize(benar*10000);S.tunai+=hadiah;
+          el.innerHTML='<b>🧠 Kuis selesai!</b> Benar '+benar+'/5. '+
+            'Hadiah '+rp(hadiah);
+          if(window.updateHUD)updateHUD();return;
+        }
+        var s=soal[idx];
+        el.innerHTML='<b>🧠 Soal '+(idx+1)+'/5:</b> '+s[0]+'<br><br>'+
+          s[1].map(function(o,i){
+            return '<button class="plazaBtn2" data-a="'+i+'" '+
+              'style="margin:2px">'+o+'</button>';}).join('');
+        el.querySelectorAll('[data-a]').forEach(function(b){
+          b.onclick=function(){
+            if(Number(b.dataset.a)===s[2])benar++;
+            idx++;show();
+          };
+        });
+      }
+      show();
+    }
+    if(kind==='klik'){
+      var count=0,left=10,started=false;
+      el.innerHTML='<b>⚡ Klik Cepat</b> — klik tombol sebanyaknya '+
+        'dalam 10 detik!<br><br>'+
+        '<button class="plazaBtn2" id="pgKlik" '+
+        'style="font-size:20px;padding:16px 28px">KLIK!</button> '+
+        '<span id="pgMsg">Siap…</span>';
+      var btn=document.getElementById('pgKlik');
+      btn.onclick=function(){
+        if(!started){
+          started=true;
+          var iv=setInterval(function(){
+            left--;
+            var m=document.getElementById('pgMsg');
+            if(m)m.textContent=count+' klik • sisa '+left+' detik';
+            if(left<=0){
+              clearInterval(iv);btn.disabled=true;
+              var hadiah=prize(count*500);S.tunai+=hadiah;
+              if(m)m.textContent='🎉 '+count+' klik! Hadiah '+rp(hadiah)+
+                ' • skor dikirim ke papan bersama';
+              fb('PUT','plazaScores/'+myTag(),
+                {name:myName(),klik:count,at:Date.now()}).catch(function(){});
+              if(window.updateHUD)updateHUD();
+            }
+          },1000);
+        }
+        count++;
+        var m2=document.getElementById('pgMsg');
+        if(m2)m2.textContent=count+' klik • sisa '+left+' detik';
+      };
+    }
+  }
+})();
+</script>
+<!-- ===== akhir prototype plaza ===== -->
 </body>
 </html>
