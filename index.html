@@ -3569,7 +3569,8 @@ function renderHP(){
       ['pasar','Pasar Kampung (kulakan & trading)'],['balai','Balai / Kelurahan'],['tetangga','Rumah Tetangga'],
       ['posronda','Pos Ronda'],['sekolah','SD Kampung Jaya'],['lapangan','Lapangan Kampung'],
       ['warung','Warung'],['warteg','Warteg'],['bengkel','Bengkel'],['kos','Kos'],
-      ['angkringan','Angkringan'],['warkop','Warkop'],['empang','Empang'],['ayam','Kandang Ayam']];
+      ['angkringan','Angkringan'],['warkop','Warkop'],['empang','Empang'],['ayam','Kandang Ayam'],
+      ['plaza','🎪 Plaza Kampung (ketemu pemain lain)']];
     html+='<canvas id="petaCanvas" width="640" height="300" style="width:100%;border:2px solid #e8b04b;border-radius:14px"></canvas>'+
       '<p class="sub" style="margin-top:8px">Kota Kampung Jaya sekarang besar sekali — distrik berjauhan. Titik oranye = kamu. Ketuk tempat untuk penanda arah & jarak, atau naik angkot antar distrik (ongkos Rp5.000, waktu +20 menit).</p>'+
       '<div class="wrapRow">'+tempat.map(t=>
@@ -7397,8 +7398,8 @@ function updateWalk(t,dt){
     const len=Math.hypot(dx,dz)||1;dx/=len;dz/=len;
     /* langkah santai ala Warung Life: jalan 3,6 m/dtk, lari 1,6x-nya;
        frekuensi ayunan kaki mengikuti kecepatan supaya tak meluncur */
-    const running=(P.keys.ShiftLeft||P.keys.ShiftRight);
-    const speed=3.6*mag*(running?1.6:1);
+    const running=(P.keys.ShiftLeft||P.keys.ShiftRight||P.runToggle);
+    const speed=4.6*mag*(running?2.1:1);
     if(dyn.player)dyn.player.stepFreq=speed*2.28;
     const d=dims(),solids=solidsList(),bd=mapBounds();
     const du=dx*speed*dt/d.w,dv=dz*speed*dt/d.d;
@@ -9638,6 +9639,7 @@ function applySaveData(data){
   if(openPanelName)renderPanel();
 }
 function autosaveAccount(){
+  try{if(localStorage.getItem('wkVisiting')==='1')return;}catch(e){}
   if(!currentAccount||currentAccount.guest)return;
   const acc=Array.from(accountRegistry.values())
     .find(a=>a.tag===currentAccount.tag);
@@ -14099,6 +14101,7 @@ requestAnimationFrame(loop);
   }
   var pulling=false;
   function pullSave(){
+    try{if(localStorage.getItem('wkVisiting')==='1')return;}catch(e){}
     if(!linked()||pulling||typeof S==='undefined'||!S.started)return;
     pulling=true;
     var acc=account();
@@ -14127,6 +14130,7 @@ requestAnimationFrame(loop);
     }).catch(function(){pulling=false;});
   }
   function pushSave(){
+    try{if(localStorage.getItem('wkVisiting')==='1')return;}catch(e){}
     if(!linked()||!window.exportSaveCode)return;
     var acc=account();
     fb('PATCH','players/'+acc.tag,
@@ -14222,13 +14226,13 @@ requestAnimationFrame(loop);
     return{u:1.1,v:1.15,w:.5,h:.4};
   }
   function plazaCenter(){
-    /* plaza di seberang jalan depan Warung Kakek, gampang dijangkau */
+    /* plaza di tempatnya sendiri: ujung timur jalan utama,
+       dicapai naik angkot (pilihan di halte/HP > Peta) */
     var d=dimsNow(),data=window.mapData();
-    var warung=(data.biz||[]).filter(function(b){return b.label==='Warung';})[0];
     var roadZ=(data.roadY-.5)*d.d;
-    var x=warung?(warung.u+warung.w/2-.5)*d.w:0;
-    return{x:x,z:roadZ+14.5,w:17,dep:15,d:d,r:warung};
+    return{x:814,z:roadZ+14.5,w:19,dep:16,d:d,r:null};
   }
+  window.__plazaCenter=plazaCenter;
   function mat(c,rough){return new THREE.MeshStandardMaterial(
     {color:c,roughness:rough==null?.85:rough});}
   function box(p,w,h,dep,x,y,z,c,ry){
@@ -14358,7 +14362,9 @@ requestAnimationFrame(loop);
     build();
     var here=inPlaza();
     if(here&&typeof P!=='undefined'){
-      fb('PUT','plaza/'+myTag(),{name:myName(),u:P.u,v:P.v,
+      var dd=dimsNow();
+      fb('PUT','plaza/'+myTag(),{name:myName(),
+        x:(P.u-.5)*dd.w,z:(P.v-.5)*dd.d,
         face:P.face||0,at:Date.now()}).catch(function(){});
     }
     fb('GET','plaza').then(function(all){
@@ -14369,7 +14375,7 @@ requestAnimationFrame(loop);
         var o=all[tag];
         if(!o||now-(o.at||0)>15000)return;
         seenNow[tag]=true;
-        var x=(o.u-.5)*c.d.w,z=(o.v-.5)*c.d.d;
+        var x=(o.x!=null?o.x:(o.u-.5)*c.d.w),z=(o.z!=null?o.z:(o.v-.5)*c.d.d);
         if(!avatars[tag]){
           var g=new THREE.Group();
           try{
@@ -14579,5 +14585,188 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir prototype plaza ===== -->
+<!-- ================================================================
+     PLAZA DISTRIK SENDIRI + MODE LARI + KUNJUNG KAMPUNG PEMAIN
+     Plaza dicapai naik angkot (HP > Peta > Angkot → Plaza).
+     Kunjung: lihat kampung pemain lain (mode lihat, save sendiri
+     dicadangkan dan dipulihkan saat kembali).
+     ================================================================ -->
+<style>
+  #runBtn{position:fixed;right:12px;bottom:172px;z-index:60;
+    background:rgba(38,50,56,.75);color:#fff;border:3px solid #fff;
+    border-radius:999px;padding:10px 14px;font-family:Fredoka,sans-serif;
+    font-weight:700;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.35);
+    cursor:pointer}
+  #runBtn.on{background:linear-gradient(180deg,#fb8c00,#e65100)}
+  #visitBanner{position:fixed;top:64px;left:50%;transform:translateX(-50%);
+    z-index:95;background:#4a148c;color:#fff;border:3px solid #fff;
+    border-radius:999px;padding:8px 14px;font-family:Fredoka,sans-serif;
+    font-weight:700;display:none;box-shadow:0 8px 22px rgba(0,0,0,.4)}
+  #visitBanner button{background:#ffd54f;border:none;border-radius:999px;
+    padding:5px 12px;font-weight:900;cursor:pointer;margin-left:8px}
+</style>
+<button id="runBtn" type="button">🏃 Lari</button>
+<div id="visitBanner"></div>
+<script>
+(function(){
+  if(window.__plaza2)return;window.__plaza2=true;
+
+  /* ---------- mode lari ---------- */
+  var runBtn=document.getElementById('runBtn');
+  function setRun(on){
+    if(typeof P!=='undefined')P.runToggle=!!on;
+    runBtn.classList.toggle('on',!!on);
+    runBtn.textContent=on?'🏃 Lari ON':'🏃 Lari';
+  }
+  runBtn.onclick=function(){
+    setRun(!(typeof P!=='undefined'&&P.runToggle));
+    if(window.toast)toast(P.runToggle?
+      'Mode lari nyala — jalanmu 2× lebih kencang.':
+      'Mode lari mati.');
+  };
+
+  /* ---------- angkot ke plaza ---------- */
+  function plazaUV(){
+    var c=window.__plazaCenter?window.__plazaCenter():{x:814,z:62,d:{w:44,d:31}};
+    return{u:c.x/c.d.w+.5,v:(c.z+6)/c.d.d+.5};
+  }
+  var origAngkot=window.angkotKe;
+  if(typeof origAngkot==='function'){
+    window.angkotKe=function(id,label){
+      if(id!=='plaza')return origAngkot(id,label);
+      if(typeof spend==='function'&&!spend(5000)){
+        if(window.toast)toast('Butuh Rp5.000 buat ongkos angkot ke Plaza.');
+        return false;
+      }
+      if(window.closePanel)closePanel();
+      var go=function(){
+        var uv=plazaUV();
+        if(typeof P!=='undefined'){P.u=uv.u;P.v=uv.v;P.face=Math.PI;}
+        if(window.toast)toast('Sampai di 🎪 Plaza Kampung! Ketemu pemain lain di sini.');
+        if(window.updateHUD)updateHUD();
+      };
+      if(typeof sceneTransition==='function')
+        sceneTransition('Naik angkot ke Plaza Kampung...',go);
+      else go();
+      return true;
+    };
+  }
+  var origTandai=window.tandaiTempat;
+  if(typeof origTandai==='function'){
+    window.tandaiTempat=function(id,label){
+      if(id!=='plaza')return origTandai(id,label);
+      var uv=plazaUV();
+      if(window.setObjective)setObjective(uv.u,uv.v,'🎪 Plaza Kampung');
+      if(window.toast)toast('Penanda: Plaza Kampung di ujung timur — naik angkot lebih cepat.');
+    };
+  }
+
+  /* ---------- kunjung kampung pemain lain ---------- */
+  function fbBase(){
+    var c=(typeof ONLINE_CONFIG!=='undefined'&&ONLINE_CONFIG.firebase)||null;
+    return c&&c.databaseURL?String(c.databaseURL).replace(/\/+$/,''):'';
+  }
+  function fb(method,path,body){
+    return fetch(fbBase()+'/warisanKakek/'+path+'.json',{method:method,
+      headers:{'Content-Type':'application/json'},
+      body:body===undefined?undefined:JSON.stringify(body)})
+      .then(function(r){return r.json();});
+  }
+  function myTag(){
+    return (typeof currentAccount!=='undefined'&&currentAccount)?
+      currentAccount.tag:'TAMU';
+  }
+  var banner=document.getElementById('visitBanner');
+  function showBanner(name){
+    banner.innerHTML='👀 Lagi berkunjung ke kampung <b>'+name+'</b> (mode lihat)'+
+      '<button id="visitBack">Pulang</button>';
+    banner.style.display='block';
+    document.getElementById('visitBack').onclick=endVisit;
+  }
+  function endVisit(){
+    var backup=null;
+    try{backup=localStorage.getItem('wkVisitBackup');}catch(e){}
+    try{localStorage.removeItem('wkVisiting');
+        localStorage.removeItem('wkVisitBackup');}catch(e){}
+    banner.style.display='none';
+    if(backup&&window.importSaveCode){
+      var res=importSaveCode(backup);
+      if(res.ok&&window.applySaveData)applySaveData(res.data);
+    }
+    if(window.toast)toast('Sudah pulang ke kampungmu sendiri.');
+  }
+  window.__endVisit=endVisit;
+  function visit(tag,name){
+    fb('GET','players/'+tag).then(function(j){
+      if(!j||!j.saveCode){
+        if(window.toast)toast(name+' belum punya save di Firebase.');
+        return;
+      }
+      var res=window.importSaveCode?importSaveCode(j.saveCode):{ok:false};
+      if(!res.ok){
+        if(window.toast)toast('Save '+name+' tidak terbaca.');
+        return;
+      }
+      try{
+        localStorage.setItem('wkVisitBackup',exportSaveCode());
+        localStorage.setItem('wkVisiting','1');
+      }catch(e){}
+      applySaveData(res.data);
+      showBanner(name);
+      var panel=document.getElementById('plazaPanel');
+      if(panel)panel.classList.remove('show');
+      if(window.toast)toast('Selamat datang di kampung '+name+'! Ini mode lihat — progresmu aman.');
+    }).catch(function(){
+      if(window.toast)toast('Gagal mengambil data kampung '+name+'.');
+    });
+  }
+  /* sisipkan daftar kunjungan ke panel plaza tiap panel dirender */
+  var card=document.getElementById('plazaCard');
+  function injectVisitList(){
+    if(!card||document.getElementById('visitList'))return;
+    var sec=document.createElement('div');
+    sec.innerHTML='<div class="plazaSec">🏡 Kunjungi Kampung Pemain Lain</div>'+
+      '<div id="visitList" style="font-size:13px;color:#6d4c41">'+
+      'Memuat daftar pemain…</div>';
+    var closeRow=card.lastElementChild;
+    card.insertBefore(sec,closeRow);
+    fb('GET','links').then(function(links){
+      var el=document.getElementById('visitList');
+      if(!el)return;
+      var tags=links?Object.keys(links).filter(function(t){
+        return t!==myTag();}):[];
+      if(!tags.length){
+        el.textContent='Belum ada pemain lain yang tersambung. Ajak teman '+
+          'main dan sambungkan WA/Telegram-nya!';
+        return;
+      }
+      el.innerHTML=tags.map(function(t){
+        var nm=(links[t]&&links[t].name)||t;
+        return '<div class="plazaEvent"><span>🏡 '+nm+' ('+t+')</span>'+
+          '<button class="plazaBtn2" data-visit="'+t+'" data-name="'+nm+
+          '">Kunjung</button></div>';
+      }).join('');
+      el.querySelectorAll('[data-visit]').forEach(function(b){
+        b.onclick=function(){visit(b.dataset.visit,b.dataset.name);};
+      });
+    }).catch(function(){
+      var el=document.getElementById('visitList');
+      if(el)el.textContent='Gagal memuat daftar pemain.';
+    });
+  }
+  if(card)new MutationObserver(function(){
+    if(card.innerHTML&&!document.getElementById('visitList'))
+      setTimeout(injectVisitList,50);
+  }).observe(card,{childList:true});
+  /* kalau refresh saat berkunjung, pulihkan save sendiri */
+  try{
+    if(localStorage.getItem('wkVisiting')==='1'&&
+       localStorage.getItem('wkVisitBackup')){
+      setTimeout(endVisit,2500);
+    }
+  }catch(e){}
+})();
+</script>
+<!-- ===== akhir plaza distrik + lari + kunjung ===== -->
 </body>
 </html>
