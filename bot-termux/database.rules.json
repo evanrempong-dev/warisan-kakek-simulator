@@ -1,0 +1,15 @@
+{
+  "rules": {
+    "warisanKakek": {
+      "codes": {
+        "$code": { ".read": true, ".write": true }
+      },
+      "links": {
+        "$tag": { ".read": true, ".write": true }
+      },
+      "players": {
+        "$tag": { ".read": true, ".write": true }
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "warisan-kakek-bot",
+  "version": "1.0.0",
+  "description": "Bot WhatsApp & Telegram + server sinkronisasi Warisan Kakek Simulator (Termux)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.0",
+    "pino": "^9.0.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

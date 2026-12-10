@@ -1,0 +1,6 @@
+{
+  "telegramToken": "",
+  "waEnabled": true,
+  "firebaseUrl": "https://NAMA-PROYEK-default-rtdb.firebaseio.com",
+  "firebaseAuth": ""
+}
