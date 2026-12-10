@@ -15300,5 +15300,103 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir portal/outfit/saran ===== -->
+<!-- ===== BAB 10: BISNIS PECEL LELE + BAB 11 KOTA COMING SOON ===== -->
+<style>
+#pecelBtn{position:fixed;right:12px;top:246px;z-index:30;padding:9px 14px;
+  border-radius:999px;border:2px solid #fff3d6;
+  background:linear-gradient(180deg,#26a69a,#00695c);color:#fff;
+  font-family:'Fredoka',sans-serif;font-weight:700;font-size:13px;
+  box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}
+@media (max-width:900px){#pecelBtn{right:8px;top:246px;padding:8px 12px;font-size:12.5px}}
+</style>
+<script>
+(function(){
+  function P(){
+    if(!S.pecel)S.pecel={owned:false,story:0,lele:0,sambal:0,level:1,
+      sold:0,earned:0};
+    return S.pecel;
+  }
+  var b=document.createElement('button');
+  b.id='pecelBtn';b.textContent='🐟 Pecel Lele';
+  b.onclick=function(){window.pecelPanel();};
+  document.body.appendChild(b);
+
+  function cerita(){
+    var p=P();
+    var bab=[
+      {t:'Bab 10.1 — Mimpi Kakek',
+       d:'Di laci meja warung, kamu menemukan catatan tangan Kakek: "Suatu hari, warung ini harus punya tenda pecel lele. Sambalnya yang pedas, lelenya yang gurih. Orang kampung pulang kerja pasti mampir." Kakek tidak sempat mewujudkannya.'},
+      {t:'Bab 10.2 — Tenda di Ujung Jalan',
+       d:'Di ujung jalan kampung ada tenda pecel lele Pak Darman yang sudah 20 tahun berjualan. Beliau mau pensiun dan pulang ke desa, tapi tidak rela tendanya tutup begitu saja. "Kalau cucunya Pak Haji yang nerusin, aku ikhlas," katanya.'},
+      {t:'Bab 10.3 — Akuisisi',
+       d:'Kamu menghampiri Pak Darman, mendengar ceritanya, dan mengakuisisi tenda pecel lele itu beserta resep sambal rahasianya. Sekarang kamu juga punya bisnis pecel lele — mimpi Kakek akhirnya jadi nyata. 🐟'}
+    ];
+    if(p.story<bab.length){
+      var c=bab[p.story];p.story++;
+      showModal({kicker:'Cerita Utama',title:c.t,body:c.d,
+        choices:[{label:p.story<bab.length?'Lanjut ▸':'Mulai Berjualan! 🐟',
+          fn:function(){if(p.story<bab.length)cerita();else pecelPanel();}}]});
+      return true;
+    }
+    return false;
+  }
+  window.pecelPanel=function(){
+    if(typeof S==='undefined'||!S.started){toast('Mulai permainan dulu ya.');return;}
+    var p=P();
+    if(!p.owned){
+      if(cerita())return;
+      showModal({kicker:'Bab 10 — Pecel Lele Kakek',
+        title:'Akuisisi Tenda Pak Darman 🐟',
+        body:'Harga akuisisi tenda + resep sambal rahasia: <b>Rp5.000.000</b>.<br>'+
+          'Sesudah itu kamu bisa kulakan lele & sambal, lalu melayani pelanggan malam.<br><br>'+
+          'Saldo kamu sekarang: <b>'+fmt(money())+'</b>',
+        choices:[
+          {label:'Akuisisi Sekarang (Rp5 jt)',fn:function(){
+            if(spend(5000000)){p.owned=true;p.lele=20;p.sambal=20;
+              toast('🎉 Bisnis pecel lele resmi milikmu!');
+              if(window.updateHUD)updateHUD();pecelPanel();}
+            else toast('Saldo belum cukup. Kumpulkan dulu dari usaha lain ya.');
+          }},
+          {label:'Nanti Dulu'}]});
+      return;
+    }
+    var harga=15000+(p.level-1)*3000;
+    showModal({kicker:'Bab 10 — Pecel Lele Kakek',
+      title:'🐟 Tenda Pecel Lele (Level '+p.level+')',
+      body:'Stok lele: <b>'+p.lele+'</b> ekor • Sambal: <b>'+p.sambal+'</b> porsi<br>'+
+        'Harga seporsi: <b>'+fmt(harga)+'</b> • Terjual: <b>'+p.sold+'</b> porsi<br>'+
+        'Total pemasukan pecel: <b>'+fmt(p.earned)+'</b><br><br>'+
+        '🌆 <b>Bab 11 — Kota</b> <i>coming soon</i>. Kampung ini baru permulaan...',
+      choices:[
+        {label:'Layani Pelanggan 🍽️',fn:function(){
+          if(p.lele<=0||p.sambal<=0){toast('Stok habis! Kulakan lele & sambal dulu.');pecelPanel();return;}
+          var n=Math.min(p.lele,p.sambal,1+Math.floor(Math.random()*4)+p.level);
+          p.lele-=n;p.sambal-=n;p.sold+=n;
+          var masuk=n*harga;p.earned+=masuk;
+          if(typeof earn==='function')earn(masuk,'pecel');else S.tunai+=masuk;
+          toast('Terjual '+n+' porsi pecel lele! +'+fmt(masuk));
+          if(window.updateHUD)updateHUD();pecelPanel();
+        }},
+        {label:'Kulakan Lele 20 (Rp160rb)',fn:function(){
+          if(spend(160000)){p.lele+=20;toast('Lele segar datang: +20 ekor');}
+          else toast('Saldo tidak cukup.');
+          pecelPanel();
+        }},
+        {label:'Kulakan Sambal 20 (Rp60rb)',fn:function(){
+          if(spend(60000)){p.sambal+=20;toast('Sambal rahasia Pak Darman: +20 porsi');}
+          else toast('Saldo tidak cukup.');
+          pecelPanel();
+        }},
+        {label:'Upgrade Tenda (Rp'+fmt(p.level*1000000)+')',fn:function(){
+          var cost=p.level*1000000;
+          if(spend(cost)){p.level++;toast('Tenda naik level '+p.level+'! Harga porsi naik.');}
+          else toast('Saldo tidak cukup buat upgrade.');
+          pecelPanel();
+        }},
+        {label:'Tutup'}]});
+  };
+})();
+</script>
+<!-- ===== akhir bab 10 pecel lele ===== -->
 </body>
 </html>
