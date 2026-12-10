@@ -11163,14 +11163,15 @@ function uiDevArsip(){
    ditampilkan adalah "Online belum aktif" — tidak ada label
    online palsu dan tombol Google tidak berpura-pura berhasil. */
 const ONLINE_CONFIG={
-  firebase:null, /* diisi pemilik: {apiKey,authDomain,projectId,databaseURL,appId} */
+  firebase:{projectId:'warisan-kakek-simulator',
+    databaseURL:'https://warisan-kakek-simulator-default-rtdb.asia-southeast1.firebasedatabase.app'},
   savePath:'warisanKakek/players/{tag}',
   rulesNote:'Rules ketat: hanya pemilik akun boleh menulis save-nya; '+
     'saldo/stok tidak boleh meloncat di luar batas wajar per tulisan.',
 };
 function onlineConfigured(){
   const c=ONLINE_CONFIG.firebase;
-  return!!(c&&c.apiKey&&c.projectId&&c.databaseURL);
+  return!!(c&&c.databaseURL); /* RTDB REST cukup databaseURL */
 }
 function onlineStatus(){
   if(!onlineConfigured())
