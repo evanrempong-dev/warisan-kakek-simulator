@@ -15398,5 +15398,103 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir bab 10 pecel lele ===== -->
+<!-- ===== CHAT GLOBAL REAL-TIME ===== -->
+<style>
+#chatBtn{position:fixed;right:12px;top:294px;z-index:30;padding:9px 14px;
+  border-radius:999px;border:2px solid #fff3d6;
+  background:linear-gradient(180deg,#42a5f5,#1565c0);color:#fff;
+  font-family:'Fredoka',sans-serif;font-weight:700;font-size:13px;
+  box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}
+@media (max-width:900px){#chatBtn{right:8px;top:294px;padding:8px 12px;font-size:12.5px}}
+#chatPanel{position:fixed;right:10px;bottom:96px;z-index:45;width:min(340px,92vw);
+  max-height:62vh;display:none;flex-direction:column;border-radius:18px;
+  background:rgba(18,24,32,.96);color:#fff;border:1.5px solid rgba(255,255,255,.25);
+  box-shadow:0 16px 40px rgba(0,0,0,.5);overflow:hidden}
+#chatHead{padding:11px 14px;font-family:'Fredoka',sans-serif;font-weight:700;
+  display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.06)}
+#chatMsgs{flex:1;overflow-y:auto;padding:10px 14px;min-height:180px}
+.chatMsg{margin-bottom:9px;font-size:13.5px;line-height:1.4;word-wrap:break-word}
+.chatMsg b{color:#ffd54f}
+.chatMsg .jam{opacity:.55;font-size:11px;margin-left:5px}
+#chatForm{display:flex;gap:7px;padding:10px;border-top:1px solid rgba(255,255,255,.14)}
+#chatInput{flex:1;padding:10px 12px;border-radius:999px;border:none;outline:none;
+  font-size:14px}
+#chatSend{padding:10px 16px;border-radius:999px;border:none;cursor:pointer;
+  background:linear-gradient(180deg,#42a5f5,#1565c0);color:#fff;font-weight:800}
+</style>
+<script>
+(function(){
+  var btn=document.createElement('button');
+  btn.id='chatBtn';btn.textContent='💬 Chat Global';
+  document.body.appendChild(btn);
+  var panel=document.createElement('div');
+  panel.id='chatPanel';
+  panel.innerHTML='<div id="chatHead">💬 Chat Global Kampung'+
+    '<button id="chatClose" style="margin-left:auto;background:none;border:none;color:#fff;font-size:17px;cursor:pointer">✕</button></div>'+
+    '<div id="chatMsgs"><div style="opacity:.7">Memuat pesan...</div></div>'+
+    '<div id="chatForm"><input id="chatInput" maxlength="200" '+
+    'placeholder="Tulis pesan buat semua pemain...">'+
+    '<button id="chatSend">Kirim</button></div>';
+  document.body.appendChild(panel);
+  var open=false,lastSend=0,seen={};
+  function base(){
+    var c=(typeof ONLINE_CONFIG!=='undefined'&&ONLINE_CONFIG.firebase)||null;
+    return c&&c.databaseURL?String(c.databaseURL).replace(/\/+$/,''):'';
+  }
+  function esc(s){return String(s||'').replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function render(all){
+    var box=document.getElementById('chatMsgs');
+    var list=Object.keys(all||{}).map(function(k){return all[k];})
+      .filter(function(m){return m&&m.text;})
+      .sort(function(a,b){return a.at-b.at;}).slice(-50);
+    if(!list.length){box.innerHTML='<div style="opacity:.7">Belum ada pesan. Sapa pemain lain duluan!</div>';return;}
+    box.innerHTML=list.map(function(m){
+      var jam=new Date(m.at).toLocaleTimeString('id-ID',
+        {hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'});
+      return '<div class="chatMsg"><b>'+esc(m.name)+'</b>'+
+        '<span class="jam">'+jam+'</span><br>'+esc(m.text)+'</div>';
+    }).join('');
+    box.scrollTop=box.scrollHeight;
+  }
+  function poll(){
+    if(!open||!base())return;
+    fetch(base()+'/warisanKakek/chat.json?orderBy=%22at%22&limitToLast=50')
+      .then(function(r){return r.json();})
+      .then(render).catch(function(){});
+  }
+  btn.onclick=function(){
+    open=!open;
+    panel.style.display=open?'flex':'none';
+    if(open)poll();
+  };
+  document.getElementById('chatClose').onclick=function(){
+    open=false;panel.style.display='none';
+  };
+  function send(){
+    var input=document.getElementById('chatInput');
+    var text=input.value.trim();
+    if(!text)return;
+    if(Date.now()-lastSend<1500){toast('Sabar wak, jangan spam ya.');return;}
+    lastSend=Date.now();
+    var acc=(typeof currentAccount!=='undefined'&&currentAccount)||
+      {name:'Tamu',tag:'TAMU'};
+    fetch(base()+'/warisanKakek/chat.json',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:acc.name,tag:acc.tag,
+        text:text.slice(0,200),at:Date.now()})})
+      .then(function(r){
+        if(!r.ok)throw new Error('gagal');
+        input.value='';poll();
+      })
+      .catch(function(){toast('Pesan gagal terkirim. Cek koneksi ya.');});
+  }
+  document.getElementById('chatSend').onclick=send;
+  document.getElementById('chatInput').addEventListener('keydown',
+    function(e){if(e.key==='Enter')send();});
+  setInterval(poll,3000);
+})();
+</script>
+<!-- ===== akhir chat global ===== -->
 </body>
 </html>
