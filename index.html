@@ -14916,5 +14916,40 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir login Google ===== -->
+<!-- ===== TOMBOL TUTUP PANEL MISI & KERJA SAMPINGAN ===== -->
+<style>
+.sideClose{margin-left:auto;width:30px;height:30px;border-radius:50%;
+  border:1.5px solid rgba(255,255,255,.4);background:rgba(0,0,0,.35);
+  color:#fff;font-size:15px;font-weight:900;line-height:1;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+@media (max-width:900px){
+  #sideMisi.show.open,#sideJob.show.open{top:196px!important}
+}
+</style>
+<script>
+(function(){
+  function addClose(el,which){
+    if(!el)return;
+    var head=el.querySelector('.misiHead');
+    if(!head||head.querySelector('.sideClose'))return;
+    var b=document.createElement('button');
+    b.className='sideClose';b.textContent='✕';
+    b.setAttribute('aria-label','Tutup panel');
+    b.onclick=function(ev){
+      ev.stopPropagation();
+      if(typeof toggleSidePanel==='function')toggleSidePanel(which);
+    };
+    head.appendChild(b);
+  }
+  function scan(){
+    addClose(document.getElementById('sideMisi'),'misi');
+    addClose(document.getElementById('sideJob'),'job');
+  }
+  new MutationObserver(scan).observe(document.body,
+    {childList:true,subtree:true});
+  scan();
+})();
+</script>
+<!-- ===== akhir tombol tutup panel ===== -->
 </body>
 </html>
