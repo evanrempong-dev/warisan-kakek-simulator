@@ -10001,8 +10001,8 @@ function waHandleCommand(raw,channel){
   }
   if(cmd==='status'||cmd==='profil')
     return (currentAccount?currentAccount.name+' ('+currentAccount.tag+')':'Tamu')+
-      '\nHari '+S.day+'/90 • '+jamTxt(S.clock)+'\nSaldo '+rp(money())+
-      ' (tunai '+rp(S.cash)+' • QRIS '+rp(S.qris)+')\nUtang Kakek '+rp(S.debt)+
+      '\nHari '+S.day+'/90 • '+jamTxt(S.clock)+'\nSaldo '+fmt(money())+
+      ' (tunai '+fmt(S.tunai)+' • QRIS '+fmt(S.qris)+')\nUtang Kakek '+fmt(S.debt)+
       ' • Reputasi '+(S.rep||3).toFixed(1)+'★ • Kepercayaan '+Math.round(S.trust);
   if(cmd==='misi'){
     const act=MISSIONS.filter(m=>(S.stats[m.key]||0)<m.target).slice(0,3);
@@ -10020,7 +10020,7 @@ function waHandleCommand(raw,channel){
   if(cmd==='kasbon'){
     if(!S.kasbon.length)return 'Buku hutang kosong. Semua warga lunas!';
     return 'Buku hutang ('+S.kasbon.length+'):\n'+S.kasbon.slice(0,8).map(k=>
-      '• '+k.name+': '+rp(k.amount)+' (jatuh tempo hari '+k.due+')').join('\n');
+      '• '+k.name+': '+fmt(k.amount)+' (jatuh tempo hari '+k.due+')').join('\n');
   }
   if(cmd==='stok'){
     const low=lowStock();
@@ -10033,10 +10033,10 @@ function waHandleCommand(raw,channel){
     const item=ITEMS.find(it=>q&&it.nm.toLowerCase().includes(q))||
       (lowStock()[0]&&ITEMS.find(it=>it.id===lowStock()[0].id));
     if(!item)return 'Stok sudah aman, tidak ada yang perlu dikulak. Contoh: kulakan mie 10';
-    const before=S.stock[item.id];
+    const kurirBefore=S.kurirOrders.length;
     buyStock('warung',item.id,qty);
-    return S.stock[item.id]>before
-      ?'Kulakan '+item.nm+' +'+(S.stock[item.id]-before)+' (stok kini '+S.stock[item.id]+'). Saldo '+rp(money())+'.'
+    return S.kurirOrders.length>kurirBefore
+      ?'Kulakan '+item.nm+' x'+qty+' dipesan, kurir sedang jalan. Saldo '+fmt(money())+'.'
       :'Kulakan gagal — saldo tidak cukup untuk '+item.nm+'.';
   }
   if(cmd==='warung'&&(t[1]==='buka'||t[1]==='tutup')){
@@ -10052,7 +10052,7 @@ function waHandleCommand(raw,channel){
     if(need.length)return 'Stok kurang untuk pesanan '+c.name+': '+
       need.map(i=>i.nm).join(', ')+'. Kulakan dulu ya.';
     const before=money();serveCustomer(c);
-    return 'Melayani '+c.name+' selesai. Masuk '+rp(money()-before)+'. Saldo '+rp(money())+'.';
+    return 'Melayani '+c.name+' selesai. Masuk '+fmt(money()-before)+'. Saldo '+fmt(money())+'.';
   }
   if((cmd==='buka'||cmd==='tutup')&&t[1]){
     const kind=waBizKind(t[1]);
@@ -14985,5 +14985,41 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir tombol dukung developer ===== -->
+<!-- ===== RESET DATA TAMU TENGAH MALAM WIB ===== -->
+<script>
+(function(){
+  function jakartaDate(){
+    try{return new Intl.DateTimeFormat('en-CA',
+      {timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'})
+      .format(new Date());}
+    catch(e){return new Date().toDateString();}
+  }
+  function isGuest(){
+    return typeof currentAccount!=='undefined'&&currentAccount&&currentAccount.guest;
+  }
+  function check(){
+    var today=jakartaDate(),stored=null;
+    try{stored=localStorage.getItem('wkGuestDate');}catch(e){}
+    if(!stored){
+      try{localStorage.setItem('wkGuestDate',today);}catch(e){}
+      return;
+    }
+    if(stored!==today&&isGuest()&&typeof S!=='undefined'&&S.started){
+      try{
+        localStorage.setItem('wkGuestDate',today);
+        localStorage.removeItem('wkLinked');
+        localStorage.removeItem('wkSyncBotAt');
+      }catch(e){}
+      if(window.toast)toast('Tengah malam WIB — data tamu direset. Daftar akun agar progresmu aman ya!');
+      setTimeout(function(){location.reload();},1800);
+    }else if(stored!==today&&!isGuest()){
+      try{localStorage.setItem('wkGuestDate',today);}catch(e){}
+    }
+  }
+  setInterval(check,30000);
+  setTimeout(check,4000);
+})();
+</script>
+<!-- ===== akhir reset tamu ===== -->
 </body>
 </html>
