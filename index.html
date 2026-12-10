@@ -16324,5 +16324,153 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir kota realm ===== -->
+<!-- ===== MODE ILUSTRASI 2D: rumah teras hangat seperti referensi ===== -->
+<style>
+#ilustrasi{position:fixed;inset:0;z-index:40;display:none;overflow:hidden;
+  background:linear-gradient(180deg,#f7c873 0%,#f2a65a 34%,#e88ca0 52%,
+  #d98e5f 54%,#c97b4a 100%);font-family:'Fredoka',sans-serif}
+#ilustrasi .matahari{position:absolute;left:8%;top:9%;width:90px;height:90px;
+  border-radius:50%;background:radial-gradient(circle,#fff8e1,#ffd54f 65%,
+  rgba(255,213,79,0));filter:blur(1px)}
+#ilustrasi .rumah{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);
+  width:min(860px,94vw);height:52vh}
+#ilustrasi .atap{position:absolute;left:-4%;right:-4%;top:0;height:26%;
+  background:repeating-linear-gradient(90deg,#b84a2b 0 26px,#a03d22 26px 30px),
+  linear-gradient(180deg,#c8552f,#9c3d20);
+  clip-path:polygon(6% 100%,14% 8%,86% 8%,94% 100%);border-radius:8px}
+#ilustrasi .dinding{position:absolute;left:4%;right:4%;top:24%;bottom:8%;
+  background:linear-gradient(180deg,#fdf3df,#f3dfba);border-radius:6px;
+  box-shadow:inset 0 -18px 30px rgba(160,100,50,.25)}
+#ilustrasi .pilar{position:absolute;top:24%;bottom:6%;width:20px;
+  background:linear-gradient(90deg,#1b7a5a,#2ea87c,#17614a);border-radius:5px}
+#ilustrasi .pintu{position:absolute;left:50%;top:38%;transform:translateX(-50%);
+  width:110px;height:46%;background:linear-gradient(90deg,#8a5a33,#a06a3c 50%,#8a5a33);
+  border:6px solid #6d4525;border-radius:6px 6px 0 0}
+#ilustrasi .jendela{position:absolute;top:40%;width:104px;height:104px;
+  background:linear-gradient(180deg,#bfe8d8,#7fc7a8);border:8px solid #1b7a5a;
+  border-radius:6px}
+#ilustrasi .jendela:before,#ilustrasi .jendela:after{content:'';position:absolute;
+  background:#1b7a5a}
+#ilustrasi .jendela:before{left:50%;top:0;bottom:0;width:6px}
+#ilustrasi .jendela:after{top:50%;left:0;right:0;height:6px}
+#ilustrasi .teras{position:absolute;left:0;right:0;bottom:0;height:9%;
+  background:repeating-linear-gradient(90deg,#e8dcc4 0 54px,#d8c8a8 54px 58px);
+  border-top:5px solid #c9b48c;border-radius:4px}
+#ilustrasi .bangku{position:absolute;bottom:9%;width:150px;height:64px;
+  background:linear-gradient(180deg,#b07a45 0 14px,transparent 14px 26px,
+  #9c683a 26px 40px,transparent 40px);border-radius:6px}
+#ilustrasi .gentong{position:absolute;bottom:9%;right:16%;width:74px;height:88px;
+  background:radial-gradient(circle at 35% 30%,#c97b4a,#8a4b26);
+  border-radius:46% 46% 42% 42%}
+#ilustrasi .pot{position:absolute;bottom:9%;width:44px;height:40px;
+  background:#b06a3c;border-radius:6px 6px 16px 16px}
+#ilustrasi .pot:before{content:'🌸';position:absolute;top:-30px;left:2px;font-size:34px}
+#ilustrasi .tanah{position:absolute;left:0;right:0;bottom:0;height:21%;
+  background:linear-gradient(180deg,#e0a05c,#c97b4a)}
+#ilustrasi .pagarBambu{position:absolute;left:0;right:0;bottom:0;height:64px;
+  background:repeating-linear-gradient(90deg,#8a6a3c 0 16px,#6d522c 16px 20px,
+  transparent 20px 34px);opacity:.9}
+#ilustrasi .karakter{position:absolute;bottom:19%;width:54px;height:110px;
+  transition:left .12s linear}
+#ilustrasi .kepala{width:40px;height:40px;margin:0 auto;border-radius:50%;
+  background:#f2c79b;box-shadow:inset 0 10px 0 #2b2118}
+#ilustrasi .badan{width:46px;height:52px;margin:2px auto 0;border-radius:14px 14px 6px 6px;
+  background:linear-gradient(180deg,#f2b33d,#e08f22)}
+#ilustrasi .kaki{width:40px;height:20px;margin:0 auto;
+  background:linear-gradient(90deg,#33506e 0 45%,transparent 45% 55%,#33506e 55%)}
+#ilustrasi .hud{position:absolute;top:14px;left:14px;color:#fff;font-weight:800;
+  text-shadow:0 2px 6px rgba(0,0,0,.45);font-size:17px}
+#ilustrasi .aksiBtn{position:absolute;right:26px;bottom:96px;width:92px;height:92px;
+  border-radius:50%;border:3px solid #fff3d6;background:rgba(242,179,61,.92);
+  font-family:'Fredoka',sans-serif;font-weight:800;font-size:19px;color:#4a2f14;
+  box-shadow:0 8px 22px rgba(0,0,0,.35);cursor:pointer}
+#ilustrasi .keluarBtn{position:absolute;right:16px;top:14px;padding:10px 16px;
+  border-radius:999px;border:2px solid #fff3d6;background:rgba(40,26,14,.75);
+  color:#fff;font-family:'Fredoka',sans-serif;font-weight:700;cursor:pointer}
+#ilustrasi .joy{position:absolute;left:30px;bottom:84px;width:112px;height:112px;
+  border-radius:50%;border:3px solid rgba(255,255,255,.75);
+  background:rgba(255,255,255,.14)}
+#ilustrasi .joyKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;
+  border-radius:50%;background:rgba(255,255,255,.9);
+  transform:translate(-50%,-50%)}
+</style>
+<script>
+(function(){
+  var el=document.createElement('div');el.id='ilustrasi';
+  el.innerHTML='<div class="matahari"></div><div class="tanah"></div>'+
+    '<div class="rumah"><div class="atap"></div><div class="dinding"></div>'+
+    '<div class="pilar" style="left:9%"></div><div class="pilar" style="left:34%"></div>'+
+    '<div class="pilar" style="right:34%"></div><div class="pilar" style="right:9%"></div>'+
+    '<div class="jendela" style="left:13%"></div><div class="jendela" style="right:13%"></div>'+
+    '<div class="pintu"></div><div class="teras"></div>'+
+    '<div class="bangku" style="left:11%"></div>'+
+    '<div class="bangku" style="right:9%;width:84px"></div>'+
+    '<div class="pot" style="left:31%"></div><div class="pot" style="right:31%"></div>'+
+    '<div class="gentong"></div></div>'+
+    '<div class="pagarBambu"></div>'+
+    '<div class="karakter" id="ilusKarakter" style="left:47%">'+
+    '<div class="kepala"></div><div class="badan"></div><div class="kaki"></div></div>'+
+    '<div class="hud" id="ilusHud"></div>'+
+    '<button class="keluarBtn" id="ilusKeluar">✕ Keluar</button>'+
+    '<div class="joy" id="ilusJoy"><div class="joyKnob" id="ilusKnob"></div></div>'+
+    '<button class="aksiBtn" id="ilusAksi">Aksi</button>';
+  document.body.appendChild(el);
+  var pos=47,gerak=0;
+  function hud(){
+    var h=document.getElementById('ilusHud');
+    if(h&&typeof S!=='undefined')
+      h.textContent='🏡 Rumah Kakek • Hari '+S.day+' • '+
+        (window.fmt?fmt(S.tunai+(S.qris||0)):'');
+  }
+  window.__modeIlustrasi=function(){
+    el.style.display='block';hud();
+    if(window.toast)toast('🏡 Mode Ilustrasi — geser joystick buat jalan di teras.');
+  };
+  document.getElementById('ilusKeluar').onclick=function(){
+    el.style.display='none';};
+  document.getElementById('ilusAksi').onclick=function(){
+    if(pos>42&&pos<53){
+      if(typeof showModal==='function')showModal({title:'🏡 Rumah Kakek',
+        body:'Pintu kayu tua itu masih sama seperti dulu. Bau tanah sore dan '+
+          'suara ayam dari belakang rumah...<br><br>Mau istirahat di dalam?',
+        choices:[{label:'Tidur (ganti hari)',fn:function(){
+            el.style.display='none';
+            if(typeof sleepAction==='function')sleepAction();}},
+          {label:'Nanti saja',fn:function(){}}]});
+    }else if(window.toast)toast('Dekati pintu rumah buat aksi.');
+  };
+  var joy=document.getElementById('ilusJoy'),knob=document.getElementById('ilusKnob');
+  function sentuh(e){
+    var r=joy.getBoundingClientRect();
+    var cx=r.left+r.width/2;
+    var x=(e.touches?e.touches[0].clientX:e.clientX)-cx;
+    gerak=Math.max(-1,Math.min(1,x/44));
+    knob.style.transform='translate(calc(-50% + '+(gerak*30)+'px),-50%)';
+  }
+  joy.addEventListener('touchstart',sentuh,{passive:true});
+  joy.addEventListener('touchmove',sentuh,{passive:true});
+  joy.addEventListener('touchend',function(){gerak=0;
+    knob.style.transform='translate(-50%,-50%)';});
+  joy.addEventListener('mousedown',sentuh);
+  document.addEventListener('mouseup',function(){gerak=0;
+    knob.style.transform='translate(-50%,-50%)';});
+  setInterval(function(){
+    if(el.style.display!=='block'||!gerak)return;
+    pos=Math.max(4,Math.min(92,pos+gerak*1.4));
+    document.getElementById('ilusKarakter').style.left=pos+'%';
+  },50);
+  var iv=setInterval(function(){
+    var menu=document.getElementById('hamburgerMenu');
+    if(!menu)return;
+    if(!document.getElementById('hmIlustrasi')){
+      var b=document.createElement('button');
+      b.id='hmIlustrasi';b.textContent='🏡 Mode Ilustrasi Rumah Kakek';
+      b.onclick=function(){menu.style.display='none';window.__modeIlustrasi();};
+      menu.appendChild(b);
+    }
+  },800);
+})();
+</script>
+<!-- ===== akhir mode ilustrasi ===== -->
 </body>
 </html>
