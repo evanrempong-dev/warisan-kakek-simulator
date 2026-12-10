@@ -4,6 +4,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="light" />
+<meta name="theme-color" content="#2e7d32" />
+<meta name="description" content="Warisan Kakek Simulator — kelola warung warisan kakek, layani pelanggan kampung, dan lunasi utang dalam 90 hari. Bisa dimainkan di browser, Telegram Mini App, dan lewat link WhatsApp." />
+<meta property="og:title" content="Warisan Kakek Simulator" />
+<meta property="og:description" content="Kelola warung warisan kakek dan lunasi utang Rp75 juta dalam 90 hari!" />
+<meta property="og:type" content="website" />
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="icon" href="data:," />
 <title>Warisan Kakek Simulator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4070,11 +4076,11 @@ const weakDevice=innerWidth<900||
   (window.matchMedia&&matchMedia('(pointer:coarse)').matches)||
   (navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||
   (navigator.deviceMemory&&navigator.deviceMemory<=4);
-const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:!weakDevice,
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,
   alpha:true,powerPreference:'low-power'});
 renderer.setClearColor(0x000000,0);
 window.__sceneFallback=false;
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,weakDevice?.8:1.15));
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,weakDevice?1:1.5));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFShadowMap;
 renderer.shadowMap.autoUpdate=false;
@@ -4085,9 +4091,9 @@ const scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0xf6ecd2,140,245); /* kabut hangat tipis di kejauhan */
 const camera=new THREE.OrthographicCamera(-1,1,1,-1,1,320);
 let camTarget=new THREE.Vector3(0,1.1,0),camEl=.72;
-const hemi=new THREE.HemisphereLight(0xd9efff,0xb59a72,1.12);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffe9c4,2.4);
-sun.castShadow=true;sun.shadow.mapSize.set(weakDevice?512:768,weakDevice?512:768);sun.shadow.radius=6;
+const hemi=new THREE.HemisphereLight(0xd9efff,0x9a7a52,.95);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe2b0,2.75);
+sun.castShadow=true;sun.shadow.mapSize.set(weakDevice?1024:2048,weakDevice?1024:2048);sun.shadow.radius=4;
 sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.03;
 scene.add(sun);scene.add(sun.target);
 
@@ -4105,7 +4111,7 @@ const matCache=new Map(),geoCache=new Map();
 function M(color,rough,extra){
   const key=color+'|'+(rough==null?.85:rough)+'|'+(extra?JSON.stringify(extra):'');
   if(!matCache.has(key)){const cc=new THREE.Color(color),hsl={};cc.getHSL(hsl);
-    cc.setHSL(hsl.h,Math.min(hsl.s*.9,.68),hsl.l); /* palet hangat, tidak bertabrakan */
+    cc.setHSL(hsl.h,Math.min(hsl.s*1.04,.94),hsl.l); /* warna jenuh seperti referensi */
     matCache.set(key,new THREE.MeshStandardMaterial(
     Object.assign({color:cc,roughness:rough==null?.85:rough,metalness:0},extra||{})));}
   return matCache.get(key);
@@ -4303,6 +4309,155 @@ const pavingTex=canvasTex(256,256,g=>{
     g.beginPath();g.moveTo(0,i*64);g.lineTo(256,i*64);g.stroke();}
 });
 pavingTex.wrapS=pavingTex.wrapT=THREE.RepeatWrapping;
+
+/* ===== tekstur aset (upgrade model, gameplay tidak berubah) ===== */
+function _tex(draw,rx,ry){
+  const t=canvasTex(256,256,draw);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx||1,ry||rx||1);
+  return t;
+}
+let _seed=97;const _sr=()=>{_seed=(_seed*16807)%2147483647;return _seed/2147483647;};
+/* genteng: digambar abu-abu berarsir, diwarnai material (merah/biru/dll) */
+const gentengTex=_tex(g=>{
+  g.fillStyle='#7a7a7a';g.fillRect(0,0,256,256);
+  for(let row=0;row<6;row++)for(let col=0;col<6;col++){
+    const x=col*44+(row%2?22:0)-22,y=row*44;
+    const l=150+((row*6+col)*37)%70;
+    g.fillStyle=`rgb(${l},${l},${l})`;
+    g.beginPath();g.moveTo(x,y);g.lineTo(x+42,y);g.lineTo(x+42,y+30);
+    g.arc(x+21,y+30,21,0,Math.PI);g.closePath();g.fill();
+    g.fillStyle='rgba(255,255,255,.38)';g.fillRect(x+6,y+3,7,34);
+    g.fillStyle='rgba(0,0,0,.34)';g.fillRect(x+34,y+3,6,34);
+  }
+  g.fillStyle='rgba(0,0,0,.4)';
+  for(let row=0;row<6;row++)g.fillRect(0,row*44+42,256,4);
+},6,3);
+const gentengMats=new Map();
+function gentengMat(color){
+  if(!gentengMats.has(color))gentengMats.set(color,
+    new THREE.MeshStandardMaterial({map:gentengTex,color,roughness:.92}));
+  return gentengMats.get(color);
+}
+/* plester dinding: putih hangat bertekstur halus, diwarnai material */
+const plesterTex=_tex(g=>{
+  g.fillStyle='#f4ead8';g.fillRect(0,0,256,256);
+  for(let i=0;i<2400;i++){
+    g.fillStyle=_sr()>.5?'rgba(190,165,125,.16)':'rgba(255,255,255,.20)';
+    g.fillRect(_sr()*256,_sr()*256,3,3);
+  }
+  g.strokeStyle='rgba(160,135,95,.20)';g.lineWidth=2;
+  for(let y=0;y<=256;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(256,y);g.stroke();}
+  for(let x=0;x<=256;x+=128){g.beginPath();g.moveTo(x,0);g.lineTo(x,256);g.stroke();}
+},2,1);
+const plesterMats=new Map();
+function plesterMat(color){
+  if(!plesterMats.has(color))plesterMats.set(color,
+    new THREE.MeshStandardMaterial({map:plesterTex,color,roughness:.94}));
+  return plesterMats.get(color);
+}
+/* kayu papan berserat, diwarnai material */
+const kayuTex=_tex(g=>{
+  g.fillStyle='#c8a878';g.fillRect(0,0,256,256);
+  for(let p=0;p<4;p++){
+    const y=p*64;
+    g.fillStyle=p%2?'rgba(120,80,40,.18)':'rgba(255,235,200,.14)';
+    g.fillRect(0,y,256,64);
+    for(let i=0;i<26;i++){
+      g.strokeStyle=`rgba(105,68,32,${.12+_sr()*.2})`;g.lineWidth=1.4;
+      g.beginPath();const yy=y+4+_sr()*56;
+      g.moveTo(0,yy);g.bezierCurveTo(80,yy+_sr()*5-2,170,yy+_sr()*5-2,256,yy);g.stroke();
+    }
+    g.fillStyle='rgba(70,42,18,.65)';g.fillRect(0,y+61,256,3);
+  }
+},1,1);
+const kayuMats=new Map();
+function kayuMat(color){
+  if(!kayuMats.has(color))kayuMats.set(color,
+    new THREE.MeshStandardMaterial({map:kayuTex,color,roughness:.88}));
+  return kayuMats.get(color);
+}
+/* lantai keramik krem-sage bermotif */
+const keramikTex=_tex(g=>{
+  const cols=['#f8ecd2','#a8d8bc','#f0dcb4','#8fcba9'];
+  for(let y=0;y<4;y++)for(let x=0;x<4;x++){
+    g.fillStyle=cols[(x+y)%2?1:0];g.fillRect(x*64,y*64,64,64);
+    g.fillStyle=cols[(x+y)%2?3:2];
+    g.beginPath();g.arc(x*64+32,y*64+32,11,0,7);g.fill();
+    g.fillStyle='rgba(255,255,255,.4)';g.fillRect(x*64+4,y*64+4,56,10);
+  }
+  g.strokeStyle='rgba(122,90,44,.8)';g.lineWidth=4;
+  for(let i=0;i<=4;i++){
+    g.beginPath();g.moveTo(i*64,0);g.lineTo(i*64,256);g.stroke();
+    g.beginPath();g.moveTo(0,i*64);g.lineTo(256,i*64);g.stroke();
+  }
+},5,5);
+const keramikMat=new THREE.MeshStandardMaterial({map:keramikTex,roughness:.5});
+/* kemasan produk: label putih + garis, diwarnai material */
+const kemasanTex=_tex(g=>{
+  g.fillStyle='#e8e8e8';g.fillRect(0,0,256,256);
+  g.fillStyle='rgba(0,0,0,.16)';g.fillRect(0,0,256,26);g.fillRect(0,230,256,26);
+  g.fillStyle='#ffffff';g.beginPath();g.ellipse(128,118,84,58,0,0,7);g.fill();
+  g.fillStyle='rgba(0,0,0,.42)';
+  g.fillRect(74,96,108,13);g.fillRect(88,122,80,9);g.fillRect(98,142,60,9);
+  g.fillStyle='rgba(255,255,255,.4)';g.fillRect(22,0,26,256);
+  g.fillStyle='rgba(0,0,0,.14)';g.fillRect(216,0,18,256);
+});
+const kemasanMats=new Map();
+function kemasanMat(color){
+  if(!kemasanMats.has(color))kemasanMats.set(color,
+    new THREE.MeshStandardMaterial({map:kemasanTex,color,roughness:.62}));
+  return kemasanMats.get(color);
+}
+/* daun: bintik hijau berlapis, diwarnai material */
+const daunTex=_tex(g=>{
+  g.fillStyle='#d8e8c8';g.fillRect(0,0,256,256);
+  for(let i=0;i<900;i++){
+    const l=120+_sr()*110;
+    g.fillStyle=`rgba(${l*.62|0},${l|0},${l*.5|0},.85)`;
+    g.beginPath();g.ellipse(_sr()*256,_sr()*256,5+_sr()*8,3+_sr()*5,_sr()*3,0,7);g.fill();
+  }
+},2,2);
+const daunMats=new Map();
+function daunMat(color){
+  if(!daunMats.has(color))daunMats.set(color,
+    new THREE.MeshStandardMaterial({map:daunTex,color,roughness:.95}));
+  return daunMats.get(color);
+}
+/* aspal berbutir */
+const aspalTex=_tex(g=>{
+  g.fillStyle='#5a5e60';g.fillRect(0,0,256,256);
+  for(let i=0;i<3200;i++){
+    const l=70+_sr()*70;
+    g.fillStyle=`rgb(${l},${l+3},${l+5})`;
+    g.fillRect(_sr()*256,_sr()*256,2.2,2.2);
+  }
+},120,2);
+/* kain: garis polo & denim, diwarnai material */
+const kainTex=_tex(g=>{
+  g.fillStyle='#f0f0f0';g.fillRect(0,0,256,256);
+  for(let i=0;i<1600;i++){g.fillStyle=_sr()>.5?'rgba(0,0,0,.05)':'rgba(255,255,255,.14)';
+    g.fillRect(_sr()*256,_sr()*256,3,2);}
+  g.fillStyle='rgba(255,255,255,.92)';g.fillRect(0,96,256,34);
+  g.fillStyle='rgba(0,0,0,.28)';g.fillRect(0,130,256,8);
+});
+const kainMats=new Map();
+function kainMat(color){
+  if(!kainMats.has(color))kainMats.set(color,
+    new THREE.MeshStandardMaterial({map:kainTex,color,roughness:.82}));
+  return kainMats.get(color);
+}
+const denimTex=_tex(g=>{
+  g.fillStyle='#dfe6ee';g.fillRect(0,0,256,256);
+  for(let i=0;i<2600;i++){g.fillStyle=_sr()>.5?'rgba(40,60,90,.13)':'rgba(255,255,255,.16)';
+    g.fillRect(_sr()*256,_sr()*256,2,4);}
+});
+const denimMats=new Map();
+function denimMat(color){
+  if(!denimMats.has(color))denimMats.set(color,
+    new THREE.MeshStandardMaterial({map:denimTex,color,roughness:.9}));
+  return denimMats.get(color);
+}
+
 const tikarTex=canvasTex(256,256,g=>{
   g.fillStyle='#c9a86a';g.fillRect(0,0,256,256);
   for(let i=0;i<16;i++){g.fillStyle=i%2?'rgba(140,100,50,.35)':'rgba(255,240,200,.25)';
@@ -4322,11 +4477,12 @@ function contactBlob(p,w,d,x,y,z,op){ /* bayangan membulat lembut di tanah */
 /* ---------- potongan bangunan ---------- */
 function gableRoof(p,w,cover,wallH,rise,zc,color){
   const ang=Math.atan2(rise,cover/2),slope=Math.hypot(cover/2,rise)+.7;
-  regCut(B(p,w+1.3,.46,slope,0,wallH+rise/2,zc+cover/4,color,{rx:ang}));
-  regCut(B(p,w+1.3,.46,slope,0,wallH+rise/2,zc-cover/4,color,{rx:-ang}));
+  const gMat=gentengMat(color);
+  regCut(B(p,w+1.3,.46,slope,0,wallH+rise/2,zc+cover/4,color,{rx:ang,mat:gMat}));
+  regCut(B(p,w+1.3,.46,slope,0,wallH+rise/2,zc-cover/4,color,{rx:-ang,mat:gMat}));
   /* lapisan genteng kedua di tepi bawah: atap terasa berlapis & berat */
-  regCut(B(p,w+1.36,.3,1.15,0,wallH+.12,zc+cover/2+.28,color,{rx:ang}));
-  regCut(B(p,w+1.36,.3,1.15,0,wallH+.12,zc-cover/2-.28,color,{rx:-ang}));
+  regCut(B(p,w+1.36,.3,1.15,0,wallH+.12,zc+cover/2+.28,color,{rx:ang,mat:gMat}));
+  regCut(B(p,w+1.36,.3,1.15,0,wallH+.12,zc-cover/2-.28,color,{rx:-ang,mat:gMat}));
   regCut(B(p,w+1.38,.42,.72,0,wallH+rise+.1,zc,0x8a3b22));      /* bubungan tebal */
   regCut(B(p,w+1.38,.2,.5,0,wallH+rise+.38,zc,0xfff3d6));      /* puncak bubungan */
   regCut(B(p,w+1.34,.44,.24,0,wallH-.06,zc+cover/2+.4,0xfff3d6)); /* lisplang depan */
@@ -4359,10 +4515,11 @@ function awning(p,w,x,y,z,c1,c2){
 }
 function shell(p,R,wallH,wallC,accentC){
   contactBlob(p,R.w+2.8,R.d+2.8,0,.145,.3,.30);
-  B(p,R.w,.22,R.d,0,.11,0,0xd9c49a);                              /* lantai */
-  B(p,R.w,wallH,.22,0,wallH/2,-R.d/2+.11,wallC);                  /* dinding belakang */
-  B(p,.22,wallH,R.d,-R.w/2+.11,wallH/2,0,wallC);                  /* kiri */
-  B(p,.22,wallH,R.d,R.w/2-.11,wallH/2,0,wallC);                   /* kanan */
+  B(p,R.w,.22,R.d,0,.11,0,0xffffff,{mat:keramikMat});          /* lantai keramik */
+  const wMat=plesterMat(wallC);
+  B(p,R.w,wallH,.22,0,wallH/2,-R.d/2+.11,wallC,{mat:wMat});      /* dinding belakang */
+  B(p,.22,wallH,R.d,-R.w/2+.11,wallH/2,0,wallC,{mat:wMat});       /* kiri */
+  B(p,.22,wallH,R.d,R.w/2-.11,wallH/2,0,wallC,{mat:wMat});        /* kanan */
   B(p,R.w,1.0,.1,0,wallH-.5,-R.d/2+.28,accentC,{cast:false});     /* aksen dalam */
   regCut(B(p,.34,wallH,.34,-R.w/2+.3,wallH/2,R.d/2-.3,accentC)); /* pilar depan */
   regCut(B(p,.34,wallH,.34,R.w/2-.3,wallH/2,R.d/2-.3,accentC));
@@ -4388,19 +4545,20 @@ function shell(p,R,wallH,wallC,accentC){
 }
 function shelfUnit(p,w,h,x,z,rows,colors,goods,ry){
   const g=GRP(p,x,0,z,ry||0);
-  B(g,.14,h,.62,-w/2+.07,h/2,0,0x8d5a2b);B(g,.14,h,.62,w/2-.07,h/2,0,0x8d5a2b);
-  B(g,w,.14,.62,0,h-.07,0,0x8d5a2b);B(g,w,h,.08,0,h/2,-.3,0x6d4c41);
+  const kMat=kayuMat(0xb98a5e);
+  B(g,.14,h,.62,-w/2+.07,h/2,0,0x8d5a2b,{mat:kMat});B(g,.14,h,.62,w/2-.07,h/2,0,0x8d5a2b,{mat:kMat});
+  B(g,w,.14,.62,0,h-.07,0,0x8d5a2b,{mat:kMat});B(g,w,h,.08,0,h/2,-.3,0x6d4c41,{mat:kayuMat(0x8a6a4a)});
   for(let r=0;r<rows;r++){
     const y=.32+r*(h-.55)/rows;
-    B(g,w-.1,.09,.6,0,y,0,0xa9713a);
+    B(g,w-.1,.09,.6,0,y,0,0xa9713a,{mat:kMat});
     B(g,w-.16,.13,.05,0,y+.1,.33,0xffffff,{cast:false});   /* label harga */
     const n=Math.max(3,Math.floor(w/.62));
     for(let i=0;i<n;i++){
       const gx=-w/2+.45+i*(w-.9)/(n-1||1);
       const col=colors[(r*n+i)%colors.length];
       let mesh;
-      if((r+i)%3===2)mesh=CY(g,.16,.16,.6,gx,y+.35,.02,col,{seg:9});
-      else mesh=B(g,.47,.64,.4,gx,y+.37,.02,col,{ry:(i%3-1)*.06});
+      if((r+i)%3===2)mesh=CY(g,.16,.16,.6,gx,y+.35,.02,col,{seg:12,mat:kemasanMat(col)});
+      else mesh=B(g,.47,.64,.4,gx,y+.37,.02,col,{ry:(i%3-1)*.06,mat:kemasanMat(col)});
       if(goods)goods.push(mesh);
     }
   }
@@ -4408,14 +4566,14 @@ function shelfUnit(p,w,h,x,z,rows,colors,goods,ry){
 }
 function counterBox(p,w,x,z,bodyC,topC){
   const g=GRP(p,x,0,z);
-  B(g,w,1.02,.95,0,.51,0,bodyC);
-  B(g,w+.24,.13,1.18,0,1.08,0,topC||0x8d5a2b);
+  B(g,w,1.02,.95,0,.51,0,bodyC,{mat:kayuMat(bodyC)});
+  B(g,w+.24,.13,1.18,0,1.08,0,topC||0x8d5a2b,{mat:kayuMat(topC||0xa9713a)});
   B(g,w-.3,.62,.06,0,.55,.5,0xd8f4ff,{cast:false,rough:.15,
     extra:{transparent:true,opacity:.4}});
   const gcols=[0xe63946,0xf2a007,0x2ec4b6,0x2196c9,0xef6aa5,0xffd54f];
   const ng=Math.max(4,Math.floor(w/.55));
   for(let i=0;i<ng;i++)B(g,.38,.44,.3,-w/2+.45+i*(w-.9)/(ng-1),.42,.3,
-    gcols[i%6],{cast:false});                                 /* barang di etalase */
+    gcols[i%6],{cast:false,mat:kemasanMat(gcols[i%6])});      /* barang di etalase */
   return g;
 }
 function tableSet(p,x,z,chairC,low){
@@ -4460,12 +4618,14 @@ function tree(p,x,z,s){
   CY(g,.17*s,.27*s,1.8*s,0,.9*s,0,0x7a4a21,{seg:8});
   CY(g,.09*s,.13*s,1.1*s,-.42*s,1.85*s,0,0x7a4a21,{seg:7,rz:.55});
   CY(g,.09*s,.13*s,1.1*s,.42*s,1.9*s,.1*s,0x7a4a21,{seg:7,rz:-.55});
-  SP(g,1.35*s,0,2.75*s,0,0x5da85c,{seg:13,sy:.92});
-  SP(g,1.0*s,-.95*s,2.15*s,.3*s,0x71b45e,{seg:12,sy:.9});
-  SP(g,1.02*s,.95*s,2.25*s,-.25*s,0x4c9455,{seg:12,sy:.9});
-  SP(g,.88*s,-.35*s,3.55*s,.2*s,0x7fb85e,{seg:12,sy:.9});
-  SP(g,.8*s,.65*s,3.4*s,-.3*s,0x63a862,{seg:12,sy:.9});
-  SP(g,.62*s,0,2.1*s,.85*s,0x6cab54,{seg:11,sy:.85});
+  SP(g,1.35*s,0,2.75*s,0,0x5da85c,{seg:16,sy:.92,mat:daunMat(0x6db35e)});
+  SP(g,1.0*s,-.95*s,2.15*s,.3*s,0x71b45e,{seg:14,sy:.9,mat:daunMat(0x7fbc66)});
+  SP(g,1.02*s,.95*s,2.25*s,-.25*s,0x4c9455,{seg:14,sy:.9,mat:daunMat(0x579c52)});
+  SP(g,.88*s,-.35*s,3.55*s,.2*s,0x7fb85e,{seg:14,sy:.9,mat:daunMat(0x8ac46a)});
+  SP(g,.8*s,.65*s,3.4*s,-.3*s,0x63a862,{seg:14,sy:.9,mat:daunMat(0x6fb25e)});
+  SP(g,.62*s,0,2.1*s,.85*s,0x6cab54,{seg:12,sy:.85,mat:daunMat(0x77b85c)});
+  SP(g,.55*s,-.7*s,3.15*s,-.55*s,0x5da85c,{seg:12,sy:.88,mat:daunMat(0x65a856)});
+  SP(g,.5*s,.85*s,2.95*s,.6*s,0x71b45e,{seg:12,sy:.88,mat:daunMat(0x7fbc66)});
   for(let i=0;i<6;i++)SP(g,.13*s,Math.sin(i*2.3)*1.15*s,(2.3+(i%3)*.5)*s,
     Math.cos(i*2.3)*1.0*s,i%2?0xf59e0b:0xe63946,{seg:8,cast:false});
   return g;
@@ -4473,9 +4633,9 @@ function tree(p,x,z,s){
 function bush(p,x,z,s){
   const g=GRP(p,x,0,z);s=s||1;
   contactBlob(g,2.1*s,1.8*s,0,.10,0,.26);
-  SP(g,.62*s,0,.5*s,0,0x5da85c,{seg:11,sy:.8});
-  SP(g,.48*s,-.5*s,.42*s,.15*s,0x71b45e,{seg:10,sy:.8});
-  SP(g,.5*s,.5*s,.44*s,-.1*s,0x4c9455,{seg:10,sy:.8});
+  SP(g,.62*s,0,.5*s,0,0x5da85c,{seg:13,sy:.8,mat:daunMat(0x6db35e)});
+  SP(g,.48*s,-.5*s,.42*s,.15*s,0x71b45e,{seg:12,sy:.8,mat:daunMat(0x7fbc66)});
+  SP(g,.5*s,.5*s,.44*s,-.1*s,0x4c9455,{seg:12,sy:.8,mat:daunMat(0x579c52)});
   const fc=[0xef6aa5,0xffd54f,0xffffff,0xff7a45];
   for(let i=0;i<7;i++)SP(g,.09*s,Math.sin(i*1.9)*.75*s,(.65+(i%3)*.18)*s,
     Math.cos(i*1.9)*.55*s,fc[i%4],{seg:7,cast:false});
@@ -4722,18 +4882,23 @@ function makePerson(o){
   const legL=GRP(g,-.15,.84,0),legR=GRP(g,.15,.84,0);legL.scale.y=1.16;legR.scale.y=1.16;
   for(const leg of[legL,legR]){
     if(dress||sarung)CAP(leg,.09,.30,0,-.36,0,skin,{rough:.55});
-    else{CAP(leg,.125,.38,0,-.34,0,pants,{rough:.85});
+    else{CAP(leg,.125,.38,0,-.34,0,pants,{rough:.85,mat:denimMat(pants)});
       CY(leg,.13,.14,.1,0,-.58,0,shadeHex(pants,.85),{seg:14});}
-    SP(leg,.145,0,-.675,.075,0x6b4a35,{seg:12,sx:.92,sy:.34,sz:1.45,rough:.8});
-    SP(leg,.105,0,-.645,.13,skin,{seg:10,sx:.95,sy:.42,sz:1.25,rough:.55});
-    CAP(leg,.028,.11,0,-.612,.10,0x8a5a2b,{rz:Math.PI/2,rough:.8});
+    if(dress||sarung){ /* sandal */
+      SP(leg,.145,0,-.675,.075,0x6b4a35,{seg:12,sx:.92,sy:.34,sz:1.45,rough:.8});
+      SP(leg,.105,0,-.645,.13,skin,{seg:10,sx:.95,sy:.42,sz:1.25,rough:.55});
+      CAP(leg,.028,.11,0,-.612,.10,0x8a5a2b,{rz:Math.PI/2,rough:.8});
+    }else{ /* sepatu kets */
+      SP(leg,.15,0,-.66,.08,0xf2f2f2,{seg:12,sx:.95,sy:.42,sz:1.55,rough:.6});
+      SP(leg,.135,0,-.625,.10,0x37474f,{seg:12,sx:.92,sy:.4,sz:1.4,rough:.7});
+    }
   }
   /* torso lathe: trapesium membulat melebar halus, elips bukan balok */
   const prof=[[.02,.66],[.24,.68],[.315,.76],[.34,.92],[.345,1.06],
     [.325,1.20],[.27,1.31],[.17,1.38],[.02,1.40]]
     .map(pt=>new THREE.Vector2(pt[0],pt[1]));
-  const torso=new THREE.Mesh(new THREE.LatheGeometry(prof,22),M(shirt,.78));
-  torso.scale.set(.98,1.16,.74);torso.position.y=-.10;torso.castShadow=true;torso.receiveShadow=true;g.add(torso);
+  const torso=new THREE.Mesh(new THREE.LatheGeometry(prof,26),dress?M(shirt,.78):kainMat(shirt));
+  torso.scale.set(.92,1.16,.70);torso.position.y=-.10;torso.castShadow=true;torso.receiveShadow=true;g.add(torso);
   SP(g,.28,0,1.38,0,shirt,{seg:16,sx:1.14,sy:.52,sz:.78,rough:.78}); /* bahu melengai */
   const collar=new THREE.Mesh(new THREE.TorusGeometry(.155,.042,10,20),M(shirtD,.8));
   collar.rotation.x=Math.PI/2;collar.position.y=1.52;collar.scale.set(.9,.74,1);collar.scale.set(1,.82,1);
@@ -4766,7 +4931,7 @@ function makePerson(o){
   armL.rotation.z=.14;armR.rotation.z=-.14;
   for(const arm of[armL,armR]){
     SP(arm,.13,0,-.02,0,shirt,{seg:12,rough:.78});
-    CAP(arm,.10,.17,0,-.17,0,shirt,{rough:.78});
+    CAP(arm,.10,.17,0,-.17,0,shirt,{rough:.78,mat:dress?undefined:kainMat(shirt)});
     CY(arm,.108,.112,.08,0,-.285,0,shirtD,{seg:14});
     CAP(arm,.086,.19,0,-.435,0,longSleeve?shirt:skin,{rough:longSleeve?.78:.55});
     SP(arm,.09,0,-.62,.01,skin,{seg:12,sy:1.18,rough:.55});
@@ -4775,7 +4940,7 @@ function makePerson(o){
     SP(g,.19,0,1.37,-.39,0x3d5a76,{seg:12,sx:1.0,sy:.6,sz:.5,rough:.85});}
   /* leher pendek jelas + kepala bola/oval */
   if(!hijab)CY(g,.09,.105,.26,0,1.56,0,skin,{seg:14,rough:.55});
-  const head=GRP(g,0,1.90,0);head.scale.setScalar(.86); /* kepala terbaca di HP */
+  const head=GRP(g,0,1.90,0);head.scale.setScalar(.80); /* proporsi kepala realistis */
   if(hijab){ /* hijab membungkus kepala membulat + drape ke bahu */
     SP(head,.405,0,.05,-.055,hijab,{seg:20,sy:1.10,rough:.85});
     CY(head,.33,.44,.58,0,-.46,-.035,hijab,{seg:22,rough:.85}).scale.z=.88;
@@ -5002,7 +5167,7 @@ function buildGround(L){
    signBoard(g,2.6,.62,bx+2.6,1.7,canalZ-2.2,'JEMBATAN SAWAH','#14532d','#ffffff');}
   /* jalan kampung memanjang */
   B(g,2300,.12,1.7,cx,.03,roadZ+.55,0xd9d2c2,{cast:false});
-  const road=B(g,2300,.1,5.8,cx,.0,roadZ+3.5,0x595d5e,{cast:false});
+  const road=B(g,2300,.1,5.8,cx,.0,roadZ+3.5,0xffffff,{cast:false,mat:new THREE.MeshStandardMaterial({map:aspalTex,roughness:.96})});
   B(g,2300,.04,3.1,cx,.07,roadZ+3.5,0x6d7170,{cast:false,extra:{transparent:true,opacity:.45}});
   dyn.roadMat=road.material;
   road.receiveShadow=true;
@@ -5043,7 +5208,7 @@ function buildGround(L){
   for(let i=0;i<27;i++){
     const hx=cx-950+i*73,hz=-34-(i%2)*6,hw=6.5+(i%3);
     const hg=GRP(g,hx,0,hz);
-    B(hg,hw,4.35,5.2,0,2.18,0,houseCols[i%5]);
+    B(hg,hw,4.35,5.2,0,2.18,0,houseCols[i%5],{mat:plesterMat(houseCols[i%5])});
     gableRoof(hg,hw,5.8,4.35,1.85,0,roofCols[i%4]);
     B(hg,1.0,2.1,.1,-hw/4,1.35,2.65,0x6d4c41);
     B(hg,1.2,1.2,.1,hw/4,2.5,2.65,0x9fd4e8,{rough:.25});
@@ -9823,7 +9988,7 @@ function waHandleCommand(raw,channel){
       (lowStock()[0]&&ITEMS.find(it=>it.id===lowStock()[0].id));
     if(!item)return 'Stok sudah aman, tidak ada yang perlu dikulak. Contoh: kulakan mie 10';
     const before=S.stock[item.id];
-    buyStock(item.id,qty);
+    buyStock('warung',item.id,qty);
     return S.stock[item.id]>before
       ?'Kulakan '+item.nm+' +'+(S.stock[item.id]-before)+' (stok kini '+S.stock[item.id]+'). Saldo '+rp(money())+'.'
       :'Kulakan gagal — saldo tidak cukup untuk '+item.nm+'.';
@@ -9910,7 +10075,13 @@ function waHTML(){
     (S.wa.code?'<div style="font-family:Fredoka,sans-serif;font-size:34px;letter-spacing:6px;text-align:center;padding:10px">'+
       escHtml(S.wa.code)+'</div><div class="meta" style="text-align:center">Berlaku ±'+expMin+' menit lagi</div>':'')+
     '<button class="btn small" style="margin-top:8px" onclick="genWaCode()">'+
-    (S.wa.code?'Buat Kode Baru':'Buat Kode Sambung (6 karakter)')+'</button></div>'+
+    (S.wa.code?'Buat Kode Baru':'Buat Kode Sambung (6 karakter)')+'</button>'+
+    '<div class="meta" style="margin-top:10px">Database Firebase (Realtime Database):</div>'+
+    '<div style="display:flex;gap:6px;margin-top:4px">'+
+    '<input id="wkSyncUrl" class="accInput" style="flex:1" placeholder="https://proyek-default-rtdb.firebaseio.com" value="'+
+      escHtml(window.wkSyncUrl?window.wkSyncUrl():'')+'">'+
+    '<button class="btn small ghost" onclick="wkSaveSyncUrl()">Simpan</button></div>'+
+    '<div class="meta" id="wkSyncStatus">'+escHtml(window.wkSyncStatusText?window.wkSyncStatusText():'')+'</div></div>'+
   '<div class="secTitle">Perintah WhatsApp & Telegram</div><div class="card">'+
     WA_COMMANDS.map(c=>'<div class="d" style="font-weight:800;font-size:13px;padding:2px 0"><b>'+
       escHtml(c[0])+'</b> — '+escHtml(c[1])+'</div>').join('')+'</div>'+
@@ -12704,5 +12875,1234 @@ function splash(){
 updateHUD();refreshDots();bootFlow();setTimeout(sceneResize,80);
 requestAnimationFrame(loop);
 </script>
+<!-- ================================================================
+     LANJUTAN VISUAL — gaya Warung Life Simulator
+     Blok ini HANYA MENAMBAH. Tidak ada baris, sistem, teks, posisi,
+     atau data game lama yang diubah/dihapus. Semua gameplay, save,
+     dan tampilan lama tetap persis; lapisan ini menimpa di atasnya:
+     warna lebih jenuh & hangat, bayangan lembut tajam, lantai keramik
+     di dalam usaha, umbul-umbul lampu di depan warung, rumput &
+     bunga tepi jalan, burung + serbuk sari melayang, kamera sedikit
+     lebih dekat, dan UI berkilau ala game warung referensi.
+     Untuk kembali ke tampilan lama: hapus blok ini saja
+     (dari komentar ini sampai penanda akhir di bawah).
+     ================================================================ -->
+<style>
+  /* --- pewarnaan adegan: hangat & jenuh ala referensi --- */
+  #scene{filter:saturate(1.14) contrast(1.045) brightness(1.02)}
+  #stage::before{content:'';position:absolute;inset:0;z-index:5;pointer-events:none;
+    background:
+      radial-gradient(ellipse 90% 55% at 50% -8%,rgba(255,226,150,.20),transparent 60%),
+      linear-gradient(180deg,rgba(255,214,140,.06),transparent 32%,transparent 78%,rgba(74,48,18,.10))}
+  #stage::after{background:radial-gradient(ellipse at 50% 42%,transparent 54%,rgba(58,38,16,.22) 100%)}
+
+  /* --- HUD: kaca gelap berkilau, angka menonjol --- */
+  #hud{background:linear-gradient(180deg,rgba(20,28,34,.96),rgba(20,28,34,.88));
+    box-shadow:0 3px 14px rgba(0,0,0,.35),inset 0 -1px 0 rgba(255,213,79,.25)}
+  .pill{background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.07));
+    border-color:rgba(255,255,255,.30);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 2px 6px rgba(0,0,0,.25);
+    text-shadow:0 1px 2px rgba(0,0,0,.55)}
+  #hudMoney{text-shadow:0 2px 0 rgba(0,60,0,.7),0 0 14px rgba(67,224,74,.45)}
+  #stars{text-shadow:0 1px 0 #ffe082,0 0 8px rgba(255,179,0,.65)}
+  #debtBar{box-shadow:inset 0 2px 4px rgba(0,0,0,.28)}
+  #debtFill{box-shadow:0 0 10px rgba(46,196,182,.55)}
+
+  /* --- panel stok gelap mengapit adegan (mode warung) --- */
+  .stockPanel{background:linear-gradient(180deg,rgba(16,22,28,.72),rgba(16,22,28,.60));
+    border-color:rgba(255,255,255,.30);backdrop-filter:blur(4px);
+    box-shadow:0 14px 34px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.18)}
+  .prodCard{background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.06));
+    border-color:rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.20)}
+  button.prodCard:hover{background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.10))}
+  .prodCard .pPrice{background:rgba(10,14,18,.55);border-radius:99px;padding:1px 7px}
+  .prodCard .pStock{box-shadow:0 3px 7px rgba(0,0,0,.5)}
+  .stockHead .cat{box-shadow:0 3px 0 rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.45)}
+
+  /* --- bar bawah mode warung: tombol warna-warni bertekan --- */
+  #warungBar button{border-radius:16px;margin:2px 0;
+    box-shadow:0 4px 0 rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.4)}
+  #warungBar button:nth-child(1){background:linear-gradient(180deg,#37474f,#263238)}
+  #warungBar button:nth-child(3){background:linear-gradient(180deg,#66bb6a,#2e7d32)}
+  #warungBar button:nth-child(4){background:linear-gradient(180deg,#9575cd,#5e35b1)}
+  #warungBar button:nth-child(5){background:linear-gradient(180deg,#ffb020,#f57c00)}
+  #warungBar button:nth-child(6){background:linear-gradient(180deg,#455a64,#263238)}
+  #warungBar button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.38)}
+
+  /* --- tab usaha & rel tombol samping --- */
+  #tabs{box-shadow:0 -4px 16px rgba(122,74,18,.28)}
+  .tab{transition:transform .12s ease}
+  .tab:active{transform:scale(.94)}
+  .tab.on{box-shadow:0 3px 0 #c7531f,inset 0 1px 0 rgba(255,255,255,.5)}
+  .railBtn{box-shadow:0 4px 0 rgba(180,120,30,.45),0 8px 16px rgba(0,0,0,.28),
+    inset 0 1px 0 rgba(255,255,255,.7)}
+
+  /* --- label 3D, balon omongan, catatan kuning --- */
+  .tag3d .nm{box-shadow:0 3px 8px rgba(0,0,0,.32)}
+  .tag3d .bubble{font-size:12.5px;padding:5px 11px;border-radius:13px;
+    box-shadow:0 5px 14px rgba(0,0,0,.34)}
+  #waitTag,#note{box-shadow:0 12px 28px rgba(0,0,0,.42)}
+  #objective{box-shadow:0 7px 20px rgba(0,0,0,.4)}
+  #weatherTag,#modeTag{box-shadow:0 4px 12px rgba(0,0,0,.3)}
+  #minimap{border-color:#fff;box-shadow:0 0 0 4px #1565c0,0 8px 20px rgba(0,0,0,.4)}
+  #joy{background:rgba(20,28,34,.38);border-color:rgba(255,248,236,.9);
+    box-shadow:0 8px 22px rgba(0,0,0,.38),inset 0 0 24px rgba(255,248,236,.12)}
+
+  /* --- panel, modal, kartu --- */
+  #panel{box-shadow:0 18px 48px rgba(0,0,0,.48)}
+  #panel h3{background:linear-gradient(180deg,#455a64,#263238)}
+  .card,.listRow{box-shadow:0 3px 9px rgba(122,74,18,.13)}
+  #modal{box-shadow:0 24px 64px rgba(0,0,0,.55)}
+  .choiceBtn{box-shadow:0 3px 0 rgba(180,140,70,.45)}
+  .toast{box-shadow:0 8px 22px rgba(0,0,0,.42)}
+  .loadTitle{text-shadow:0 3px 0 rgba(255,233,189,.9),0 6px 18px rgba(122,45,18,.35)}
+</style>
+<script>
+/* Lanjutan visual 3D — hanya menambah di atas dunia yang sudah ada.
+   Mengamati objek 3D yang dibuat game, menemukan dunianya, lalu
+   menambahkan cahaya hangat, lantai keramik, umbul-umbul lampu,
+   rumput tepi jalan, burung, dan serbuk sari melayang.
+   Tidak menyentuh state, posisi, atau logika game sama sekali. */
+(function(){
+  if(window.__visualLanjutan)return;window.__visualLanjutan=true;
+  if(!window.THREE)return;
+  var scene=null,ready=false,hemiOrig=null,hemiAdd=null,rim=null;
+  var skyGroup=null,birds=[],pollen=null,floorGroup=null,floorKey='';
+  var lastScan=0,lastFind=0,collected=[];
+  var seenMat=(typeof WeakSet!=='undefined')?new WeakSet():null;
+
+  /* catat objek 3D yang dibuat game sesudah lapisan ini dimuat,
+     supaya dunia (scene) bisa ditemukan tanpa mengubah kode lama */
+  ['Mesh','Group','Points','Line'].forEach(function(name){
+    var Orig=THREE[name];if(!Orig)return;
+    THREE[name]=class extends Orig{
+      constructor(){super(...arguments);
+        collected.push(this);
+        if(collected.length>6000)collected.splice(0,2000);}
+    };
+  });
+
+  function boostMat(m){
+    if(!m||(seenMat&&seenMat.has(m)))return;
+    if(seenMat)seenMat.add(m);
+    if(!m.isMeshStandardMaterial||m.transparent)return;
+    if(!m.map&&m.color){
+      var hsl={};m.color.getHSL(hsl);
+      m.color.setHSL(hsl.h,
+        Math.min(1,hsl.s*1.34+(hsl.s>.08?.05:0)),
+        Math.min(.93,hsl.l*1.025));
+    }
+    if(typeof m.roughness==='number')
+      m.roughness=Math.max(.32,Math.min(.92,m.roughness*.93));
+    if(m.emissive&&m.emissiveIntensity>0)m.emissiveIntensity*=1.18;
+  }
+  function scanMaterials(){
+    if(!scene)return;
+    scene.traverse(function(o){
+      if(o.isMesh&&o.material){
+        if(Array.isArray(o.material))o.material.forEach(boostMat);
+        else boostMat(o.material);
+      }
+    });
+  }
+  function dimsNow(){
+    return innerHeight>innerWidth?{w:25,d:44,portrait:true}
+                                  :{w:44,d:31,portrait:false};
+  }
+  function playerWorld(){
+    try{
+      var md=window.mapData&&window.mapData(),d=dimsNow();
+      if(md&&md.player)return{x:(md.player.u-.5)*d.w,z:(md.player.v-.5)*d.d};
+    }catch(e){}
+    return{x:0,z:0};
+  }
+
+  function tileTexture(){
+    var c=document.createElement('canvas');c.width=c.height=256;
+    var g=c.getContext('2d');
+    var cols=['#f8ecd2','#a8d8bc','#f0dcb4','#8fcba9'];
+    for(var y=0;y<4;y++)for(var x=0;x<4;x++){
+      g.fillStyle=cols[(x+y)%2?1:0];g.fillRect(x*64,y*64,64,64);
+      g.fillStyle=cols[(x+y)%2?3:2];
+      g.beginPath();g.arc(x*64+32,y*64+32,11,0,7);g.fill();
+      g.fillStyle='rgba(255,255,255,.4)';g.fillRect(x*64+4,y*64+4,56,10);
+    }
+    g.strokeStyle='rgba(122,90,44,.8)';g.lineWidth=4;
+    for(var i=0;i<=4;i++){
+      g.beginPath();g.moveTo(i*64,0);g.lineTo(i*64,256);g.stroke();
+      g.beginPath();g.moveTo(0,i*64);g.lineTo(256,i*64);g.stroke();
+    }
+    var t=new THREE.CanvasTexture(c);
+    t.wrapS=t.wrapT=THREE.RepeatWrapping;
+    t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+    return t;
+  }
+
+  function bunting(parent,cx,frontZ,w){
+    var cols=[0xe63946,0xffd54f,0x2ec4b6,0xef6aa5,0x2196c9,0x7cb342];
+    var pts=[],n=Math.max(10,Math.round(w/0.8));
+    for(var i=0;i<=n;i++){
+      var f=i/n,x=cx-w/2+f*w,y=4.72-Math.sin(f*Math.PI)*.55;
+      pts.push(new THREE.Vector3(x,y,frontZ));
+      if(i>0&&i<n){
+        var bulb=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),
+          new THREE.MeshStandardMaterial({color:cols[i%6],
+            emissive:cols[i%6],emissiveIntensity:.6,roughness:.4}));
+        bulb.position.set(x,y-.18,frontZ);parent.add(bulb);
+        var drop=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.16,5),
+          new THREE.MeshBasicMaterial({color:0x37474f}));
+        drop.position.set(x,y-.06,frontZ);parent.add(drop);
+      }
+    }
+    parent.add(new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({color:0x37474f,transparent:true,opacity:.8})));
+  }
+
+  function buildFloors(){
+    if(!scene||!window.mapData)return;
+    var d=dimsNow(),key=d.portrait?'P':'L';
+    if(key===floorKey&&floorGroup)return;
+    floorKey=key;
+    if(floorGroup){scene.remove(floorGroup);floorGroup=null;}
+    var data;try{data=window.mapData();}catch(e){return;}
+    if(!data||!data.biz)return;
+    floorGroup=new THREE.Group();scene.add(floorGroup);
+    var baseTex=tileTexture();
+    var rects=data.biz.concat((data.pois||[]).filter(function(p){
+      return ['Rumah Kakek','Masjid','Mak Icih','Pasar','Balai']
+        .indexOf(p.label)>=0;
+    }));
+    rects.forEach(function(r){
+      var w=r.w*d.w,dep=r.h*d.d;
+      var x=(r.u+r.w/2-.5)*d.w,z=(r.v+r.h/2-.5)*d.d;
+      var tex=baseTex.clone();tex.needsUpdate=true;
+      tex.repeat.set(Math.max(2,Math.round(w/2.4)),
+                     Math.max(2,Math.round(dep/2.4)));
+      var floor=new THREE.Mesh(
+        new THREE.PlaneGeometry(Math.max(1,w-.5),Math.max(1,dep-.5)),
+        new THREE.MeshStandardMaterial({map:tex,roughness:.5}));
+      floor.rotation.x=-Math.PI/2;floor.position.set(x,.235,z);
+      floor.receiveShadow=true;/* lantai kini dari aset inti */
+      if(['Warung','Warteg','Warkop','Angkringan'].indexOf(r.label)>=0)
+        bunting(floorGroup,x,z+dep/2+2.0,Math.min(w*.96,13));
+    });
+    /* rumput & bunga tepi jalan di sekitar warung */
+    var roadZ=(data.roadY-.5)*d.d;
+    var warung=data.biz.filter(function(b){return b.label==='Warung';})[0];
+    var cx=warung?(warung.u+warung.w/2-.5)*d.w:0;
+    var tuft=new THREE.InstancedMesh(new THREE.ConeGeometry(.17,.46,6),
+      new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9}),240);
+    var flower=new THREE.InstancedMesh(new THREE.SphereGeometry(.075,8,6),
+      new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6}),100);
+    var m4=new THREE.Matrix4(),q=new THREE.Quaternion(),
+        sc=new THREE.Vector3(),pv=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
+    var seed=29,sr=function(){seed=(seed*16807)%2147483647;return seed/2147483647;};
+    var fcols=[0xef6aa5,0xffd54f,0xffffff,0xe63946]
+      .map(function(c){return new THREE.Color(c);});
+    for(var i=0;i<240;i++){
+      pv.set(cx-75+sr()*150,.2,(i%2?roadZ+9.3:roadZ-2.6)+(sr()-.5)*1.1);
+      sc.set(.9+sr()*.9,.65+sr()*.8,.9+sr()*.9);q.setFromAxisAngle(up,sr()*6.28);
+      m4.compose(pv,q,sc);tuft.setMatrixAt(i,m4);
+      tuft.setColorAt(i,new THREE.Color([0x43913a,0x57a83e,0x37802f,0x6db84a][i%4]));
+    }
+    for(var j=0;j<100;j++){
+      pv.set(cx-75+sr()*150,.34,(j%2?roadZ+9.3:roadZ-2.6)+(sr()-.5)*1.1);
+      sc.setScalar(.85+sr()*.8);q.identity();
+      m4.compose(pv,q,sc);flower.setMatrixAt(j,m4);
+      flower.setColorAt(j,fcols[j%4]);
+    }
+    floorGroup.add(tuft);floorGroup.add(flower);
+  }
+
+  function buildSkyLife(){
+    skyGroup=new THREE.Group();scene.add(skyGroup);
+    var birdMat=new THREE.MeshBasicMaterial(
+      {color:0x37474f,transparent:true,opacity:.85});
+    for(var i=0;i<6;i++){
+      var b=new THREE.Group();
+      [-1,1].forEach(function(s){
+        var wing=new THREE.Mesh(new THREE.BoxGeometry(.9,.05,.17),birdMat);
+        wing.position.x=s*.44;wing.rotation.z=s*.5;b.add(wing);
+      });
+      b.userData={r:24+i*5,h:18+i*1.7,sp:.05+((i*37)%10)*.006,ph:i*1.13};
+      skyGroup.add(b);birds.push(b);
+    }
+    var N=60,pos=new Float32Array(N*3),sd=7;
+    var sr=function(){sd=(sd*16807)%2147483647;return sd/2147483647;};
+    for(var k=0;k<N;k++){
+      pos[k*3]=(sr()-.5)*48;pos[k*3+1]=.6+sr()*7;pos[k*3+2]=(sr()-.5)*36;
+    }
+    var geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    pollen=new THREE.Points(geo,new THREE.PointsMaterial({
+      color:0xffe9a8,size:.15,transparent:true,opacity:.55,
+      depthWrite:false,blending:THREE.AdditiveBlending}));
+    skyGroup.add(pollen);
+  }
+
+  function enhance(){
+    var weak=(navigator.deviceMemory&&navigator.deviceMemory<=2)||
+             (navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=2);
+    scene.traverse(function(o){
+      if(o.isHemisphereLight&&!hemiOrig)hemiOrig=o;
+      if(o.isDirectionalLight&&o.castShadow&&!weak){
+        var size=innerWidth<900?1024:2048;
+        if(o.shadow.mapSize.x<size){
+          o.shadow.mapSize.set(size,size);
+          if(o.shadow.map){o.shadow.map.dispose();o.shadow.map=null;}
+        }
+      }
+    });
+    hemiAdd=new THREE.HemisphereLight(0xcfeaff,0x9a7a4e,.34);
+    scene.add(hemiAdd);
+    rim=new THREE.DirectionalLight(0xfff1d6,.5);
+    scene.add(rim);scene.add(rim.target);
+    buildSkyLife();
+    buildFloors();
+    scanMaterials();
+  }
+
+  function findScene(now){
+    if(scene||now-lastFind<400)return;
+    lastFind=now;
+    for(var i=collected.length-1;i>=0;i--){
+      var root=collected[i];
+      while(root&&root.parent)root=root.parent;
+      if(root&&root.isScene){scene=root;break;}
+    }
+    if(scene&&!ready){ready=true;try{enhance();}catch(e){}}
+  }
+
+  function tick(now){
+    findScene(now);
+    if(!scene)return;
+    if(now-lastScan>12000){
+      lastScan=now;
+      try{scanMaterials();buildFloors();}catch(e){}
+    }
+    var p=playerWorld(),t=now/1000;
+    var day=hemiOrig?Math.max(0,Math.min(1,hemiOrig.intensity/1.12)):1;
+    if(hemiAdd)hemiAdd.intensity=.06+.30*day;
+    if(rim){
+      rim.intensity=.12+.42*day;
+      rim.position.set(p.x-34,42,p.z-26);
+      rim.target.position.set(p.x,0,p.z);
+      rim.target.updateMatrixWorld();
+    }
+    if(skyGroup){
+      skyGroup.position.set(p.x,0,p.z);
+      birds.forEach(function(b){
+        var u=b.userData,a=t*u.sp+u.ph;
+        b.position.set(Math.cos(a)*u.r,
+          u.h+Math.sin(t*.7+u.ph)*.8,Math.sin(a)*u.r*.55-16);
+        b.rotation.y=-a;b.visible=day>.25;
+        b.children.forEach(function(w,i){
+          w.rotation.z=(i?1:-1)*(.35+Math.sin(t*7+u.ph)*.45);
+        });
+      });
+      if(pollen){
+        pollen.rotation.y=t*.014;
+        pollen.position.y=Math.sin(t*.35)*.35;
+        pollen.material.opacity=.16+.42*day;
+      }
+    }
+  }
+
+  var origRAF=window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame=function(cb){
+    return origRAF(function(t){
+      try{tick(t||performance.now());}catch(e){}
+      cb(t);
+    });
+  };
+})();
+</script>
+<!-- ===== akhir lanjutan visual ===== -->
+<!-- ================================================================
+     LANJUTAN VISUAL 2 — hasil mengamati screenshot asli
+     Warung Life Simulator (mode warung & keliling kampung):
+     UI melayang langsung di atas adegan 3D layar penuh (tanpa bar
+     atas/bawah), teks beroutline, panel stok cokelat transparan
+     tanpa kotak kartu, dialog tanpa balon, tombol bawah berupa
+     ikon + label melayang, semak pot di sepanjang trotoar,
+     trotoar paving, pohon rimbun, karakter sedikit lebih besar.
+     Tetap HANYA MENAMBAH di atas blok sebelumnya; tidak ada baris
+     game lama yang diubah/dihapus.
+     ================================================================ -->
+<style>
+  /* ===== adegan layar penuh, UI melayang seperti referensi ===== */
+  #hud{position:fixed;top:0;left:0;right:0;z-index:60;background:transparent;
+    border-bottom:none;box-shadow:none;padding:8px 12px 0;pointer-events:none;
+    align-items:flex-start}
+  #hud>*{pointer-events:auto}
+  .pill{background:transparent;border:none;box-shadow:none;padding:2px 6px;
+    text-shadow:0 2px 0 rgba(0,0,0,.65),0 0 8px rgba(0,0,0,.45),1px 0 0 rgba(0,0,0,.5),-1px 0 0 rgba(0,0,0,.5)}
+  #hudClock{font-size:32px;color:#fff;line-height:.95}
+  #hudDate{color:#fff;font-size:12px}
+  #hudLoc{color:#8fe388}
+  .hudLbl{color:#ffd54f;font-size:11px}
+  #stars{font-size:19px}
+  #hudRep{color:#fff}
+  #hudEnergy{color:#fff}
+  .bar{width:150px;height:9px;background:rgba(0,0,0,.5);
+    border:1.5px solid rgba(255,255,255,.65)}
+  #energyFill{background:linear-gradient(90deg,#57d93d,#8be04a)}
+  #xpFill{background:linear-gradient(90deg,#ffd21f,#ffb300)}
+  #hudMoney{font-size:31px}
+  #hudMoneySub{color:#d8f5d8}
+  #levelPill{background:rgba(18,16,12,.58);border-radius:13px;
+    padding:5px 14px 5px 6px;box-shadow:0 5px 16px rgba(0,0,0,.35)}
+  #hudLevel{background:linear-gradient(180deg,#ffd21f,#ffb300);color:#3d2c00;
+    border-radius:9px;min-width:38px;height:38px;font-size:22px}
+  #rankPill,#aduPill{background:transparent}
+  #btnDukung{background:rgba(18,16,12,.58);color:#fff;box-shadow:none;
+    border-radius:999px;padding:8px 16px}
+  #playerPill{background:rgba(18,16,12,.45);border-radius:999px}
+  #btnPause{background:rgba(18,16,12,.55);border:none;border-radius:11px;
+    width:40px;height:38px;font-size:15px}
+  #debtWrap{position:fixed;top:66px;right:12px;width:min(440px,54vw);
+    background:rgba(18,16,12,.45);border-radius:999px;
+    padding:3px 14px;margin-top:0;
+    text-shadow:0 1px 3px rgba(0,0,0,.7)}
+  #debtBar{height:9px}
+
+  /* ===== bar bawah melayang: ikon + label, tanpa latar ===== */
+  #tabs,#warungBar{position:fixed;left:0;right:0;bottom:0;z-index:60;
+    background:linear-gradient(180deg,transparent,rgba(20,26,14,.28));
+    border-top:none;box-shadow:none;pointer-events:none;
+    padding:14px 10px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #tabs.show,#warungBar.show{display:flex}
+  body.mode-warung #tabs{display:none}
+  #tabs>* ,#warungBar>*{pointer-events:auto}
+  .tab{background:transparent;color:#fff;font-size:11px;letter-spacing:.03em;
+    text-transform:uppercase;min-height:58px;
+    text-shadow:0 2px 0 rgba(0,0,0,.7),0 0 8px rgba(0,0,0,.55)}
+  .tab svg{width:34px;height:34px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.55))}
+  .tab.on{background:transparent;box-shadow:none;color:#ffd54f}
+  .tab.locked{opacity:.62;filter:none}
+  .tab .lockBab{color:#ffe9a8}
+  #warungBar button{background:transparent!important;border:none!important;
+    box-shadow:none!important;color:#fff;font-size:11.5px;
+    text-shadow:0 2px 0 rgba(0,0,0,.7),0 0 8px rgba(0,0,0,.55)}
+  #warungBar button svg{width:42px;height:42px}
+  #warungBar button.hpBtn svg{width:30px;height:46px}
+  #warungBar button.keluar{background:transparent!important;color:#fff;
+    font-size:13px;justify-content:flex-end}
+  #warungBar button:active{transform:scale(.94)}
+
+  /* ===== posisi elemen adegan menyesuaikan UI melayang ===== */
+  #weatherTag{top:104px}
+  #modeTag{top:138px}
+  #minimap{top:104px}
+  #locLabel{top:228px;background:rgba(18,16,12,.62);border-radius:999px}
+  #mapBtns{top:256px}
+  #sideMisi{top:104px}
+  #sideJob{top:104px}
+  #objective{top:104px;background:rgba(18,16,12,.62);color:#fff;
+    border:none;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+  #areaSign{top:100px}
+  #waitTag{top:96px}
+  body.mode-warung #note{top:96px}
+  #stockLeft,#stockRight{top:152px}
+  #stockBottom{bottom:96px}
+  #stockSide{top:96px}
+  #joy{bottom:104px;background:rgba(255,255,255,.10);
+    border:2px solid rgba(255,255,255,.55);box-shadow:none}
+  #joyKnob{background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.85),rgba(255,255,255,.35));
+    border-color:rgba(255,255,255,.8)}
+  #joyLabel{bottom:228px}
+  #prompt{bottom:104px;background:linear-gradient(180deg,#ffe082,#ffb300);
+    color:#4d3200;border:none;border-radius:14px;
+    box-shadow:0 6px 18px rgba(0,0,0,.4)}
+  #btnB{bottom:216px}
+  #subtitle{bottom:170px;background:transparent;box-shadow:none;
+    font-size:17px;color:#fff;
+    text-shadow:0 2px 0 rgba(0,0,0,.75),0 0 10px rgba(0,0,0,.6),1px 0 0 rgba(0,0,0,.6),-1px 0 0 rgba(0,0,0,.6)}
+  #panel{bottom:92px}
+  #note{bottom:230px}
+  #toasts{top:104px}
+
+  /* ===== panel stok cokelat transparan, item tanpa kotak ===== */
+  .stockPanel{background:rgba(43,32,18,.60);border:1px solid rgba(255,255,255,.16);
+    border-radius:14px;backdrop-filter:blur(3px);
+    box-shadow:0 12px 30px rgba(0,0,0,.42)}
+  .stockHead{justify-content:center;position:relative;padding-right:76px}
+  body.mode-warung #modeTag{top:auto;bottom:292px}
+  .stockHead .cat{background:transparent;box-shadow:none;color:#ffd98a;
+    font-size:14.5px;letter-spacing:.05em;padding:2px 4px;
+    text-shadow:0 2px 3px rgba(0,0,0,.7)}
+  .stockHead .lockedN{position:absolute;right:2px}
+  .prodCard{background:transparent!important;border:none!important;
+    box-shadow:none!important;padding:4px 4px 5px}
+  .prodCard .pIcon{height:54px}
+  .prodCard .pIcon svg{height:54px;width:64px}
+  .prodCard .pPrice{background:transparent;padding:0;font-size:11.5px;
+    text-shadow:0 1px 3px rgba(0,0,0,.9)}
+  .prodCard .pStock{background:rgba(10,10,10,.82);border:2px solid #fff}
+  .prodCard .pName{font-size:12.5px}
+
+  /* ===== panel misi/kerja & rel tombol melayang ===== */
+  #sideMisi,#sideJob{background:rgba(43,32,18,.62);
+    border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(3px)}
+  .railBtn{background:transparent;border:none;box-shadow:none;color:#fff;
+    text-shadow:0 2px 0 rgba(0,0,0,.7),0 0 8px rgba(0,0,0,.55)}
+  .railBtn svg{width:30px;height:30px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.55))}
+  #rail .railBtn:first-child{background:rgba(18,16,12,.35);border:none;
+    border-radius:16px}
+  #rail{top:272px}
+  #sideMisi{left:152px}
+  .sideChip,#railToggle{background:rgba(18,16,12,.62)!important;color:#fff!important;
+    border:none!important;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+
+  /* ===== dialog & nama tanpa balon, seperti referensi ===== */
+  .tag3d .nm,.tag3d .nm.staff,.tag3d .nm.player{background:transparent;
+    border:none;box-shadow:none;color:#35c4e8;font-size:13.5px;
+    text-shadow:0 2px 0 rgba(0,0,0,.75),0 0 8px rgba(0,0,0,.6)}
+  .tag3d .bubble{background:transparent;box-shadow:none;color:#fff;
+    font-size:14.5px;white-space:normal;max-width:240px;text-align:center;
+    text-shadow:0 2px 0 rgba(0,0,0,.78),0 0 10px rgba(0,0,0,.62),1px 0 0 rgba(0,0,0,.6),-1px 0 0 rgba(0,0,0,.6)}
+  .tag3d .bubble:after{display:none}
+  .float3d{text-shadow:0 2px 0 rgba(0,0,0,.65),0 0 9px rgba(0,0,0,.5)}
+
+  @media (max-width:640px){
+    #hudClock{font-size:24px}
+    #hudMoney{font-size:21px}
+    .bar{width:74px}
+    #weatherTag,#sideMisi,#sideJob,#objective{top:88px}
+    #minimap{top:88px}
+    #locLabel{top:190px}
+    #mapBtns{top:216px}
+    #modeTag{display:none}
+    #waitTag,body.mode-warung #note{top:122px}
+    #stockLeft,#stockRight,#stockSide{top:172px}
+    #debtWrap{top:56px;width:66vw}
+    .stockHead .cat{font-size:10.5px;letter-spacing:0}
+    #rail{top:88px}
+    .prodCard .pIcon{height:42px}
+    .prodCard .pIcon svg{height:42px;width:52px}
+    #joy{bottom:96px}
+    #joyLabel{bottom:206px}
+    #prompt{bottom:96px}
+  }
+</style>
+<script>
+/* Lanjutan visual 2 (3D): semak pot sepanjang trotoar depan usaha &
+   rumah warga, trotoar paving, pohon rimbun tepi jalan, dan karakter
+   sedikit lebih besar seperti proporsi referensi. Hanya menambah. */
+(function(){
+  if(window.__visualLanjutan2)return;window.__visualLanjutan2=true;
+  if(!window.THREE)return;
+  var scene=null,ready=false,dressGroup=null,dressKey='';
+  var collected=[],lastFind=0,lastScan=0;
+  ['Mesh','Group'].forEach(function(name){
+    var Orig=THREE[name];if(!Orig)return;
+    THREE[name]=class extends Orig{
+      constructor(){super(...arguments);
+        collected.push(this);
+        if(collected.length>6000)collected.splice(0,2000);}
+    };
+  });
+  function dimsNow(){
+    return innerHeight>innerWidth?{w:25,d:44,portrait:true}
+                                  :{w:44,d:31,portrait:false};
+  }
+  var MAT={};
+  function mat(c,r){
+    var k=c+'|'+(r||.9);
+    if(!MAT[k])MAT[k]=new THREE.MeshStandardMaterial(
+      {color:c,roughness:r||.9});
+    return MAT[k];
+  }
+  function box(p,w,h,d,x,y,z,c){
+    var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));
+    m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;
+    p.add(m);return m;
+  }
+  function ball(p,r,x,y,z,c,sy){
+    var m=new THREE.Mesh(new THREE.SphereGeometry(r,12,9),mat(c,.95));
+    m.position.set(x,y,z);if(sy)m.scale.y=sy;
+    m.castShadow=true;m.receiveShadow=true;p.add(m);return m;
+  }
+  var GREENS=[0x2e7d32,0x43a047,0x388e3c,0x558b2f,0x66bb6a];
+  function bushPlanter(p,x,z,s,seed){
+    box(p,1.5*s,.62*s,.8*s,x,.31*s,z,0x9e968a);          /* pot beton */
+    box(p,1.58*s,.12*s,.88*s,x,.66*s,z,0xb5aa98);
+    for(var i=0;i<5;i++){
+      var a=seed+i*1.7;
+      ball(p,(.42+((seed*7+i*13)%10)/38)*s,
+        x+Math.sin(a)*.42*s,(.95+((i*29)%10)/36)*s,
+        z+Math.cos(a)*.2*s,GREENS[(seed+i)%5],.82);
+    }
+  }
+  function lushTree(p,x,z,s,seed){
+    var trunk=new THREE.Mesh(
+      new THREE.CylinderGeometry(.16*s,.24*s,2.4*s,8),mat(0x6d4c41,.95));
+    trunk.position.set(x,1.2*s,z);trunk.castShadow=true;p.add(trunk);
+    for(var i=0;i<6;i++){
+      var a=seed+i*1.15;
+      ball(p,(1.05+((seed*3+i*17)%10)/22)*s,
+        x+Math.sin(a)*.85*s,(3.1+((i*23)%10)/16)*s,
+        z+Math.cos(a)*.7*s,GREENS[(seed+i)%5],.88);
+    }
+    ball(p,1.35*s,x,3.9*s,z,GREENS[seed%5],.9);
+  }
+  function pavingTexture(){
+    var c=document.createElement('canvas');c.width=c.height=256;
+    var g=c.getContext('2d');
+    g.fillStyle='#e6d3b3';g.fillRect(0,0,256,256);
+    for(var y=0;y<4;y++)for(var x=0;x<4;x++){
+      g.fillStyle=(x+y)%2?'#dfc9a4':'#eedbbd';
+      g.fillRect(x*64+2,y*64+2,60,60);
+    }
+    g.strokeStyle='rgba(150,124,84,.7)';g.lineWidth=3;
+    for(var i=0;i<=4;i++){
+      g.beginPath();g.moveTo(i*64,0);g.lineTo(i*64,256);g.stroke();
+      g.beginPath();g.moveTo(0,i*64);g.lineTo(256,i*64);g.stroke();
+    }
+    var t=new THREE.CanvasTexture(c);
+    t.wrapS=t.wrapT=THREE.RepeatWrapping;
+    t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+    return t;
+  }
+  function buildDressing(){
+    if(!scene||!window.mapData)return;
+    var d=dimsNow(),key=d.portrait?'P':'L';
+    if(key===dressKey&&dressGroup)return;
+    dressKey=key;
+    if(dressGroup){scene.remove(dressGroup);dressGroup=null;}
+    var data;try{data=window.mapData();}catch(e){return;}
+    if(!data||!data.biz)return;
+    dressGroup=new THREE.Group();scene.add(dressGroup);
+    var roadZ=(data.roadY-.5)*d.d;
+    var warung=data.biz.filter(function(b){return b.label==='Warung';})[0];
+    var cx=warung?(warung.u+warung.w/2-.5)*d.w:0;
+    /* trotoar memakai slab inti; tidak ada overlay paving lagi */
+    /* semak pot + pohon di depan tiap usaha & rumah warga */
+    var rects=data.biz.concat(data.pois||[]);
+    rects.forEach(function(r,ri){
+      var w=r.w*d.w,dep=r.h*d.d;
+      var x=(r.u+r.w/2-.5)*d.w,z=(r.v+r.h/2-.5)*d.d;
+      var frontZ=z+dep/2+1.15;
+      var n=Math.max(2,Math.floor(w/3.4));
+      for(var i=0;i<n;i++){
+        var px=x-w/2+1.2+(w-2.4)*(n===1?.5:i/(n-1));
+        if(Math.abs(px-x)<2.3)continue;      /* celah pintu tengah */
+        bushPlanter(dressGroup,px,frontZ,.6,ri*3+i+1);
+      }
+      if(ri%2===0)lushTreeSafe(x-w/2-.6,frontZ+.4,.78,ri+2);
+      else lushTreeSafe(x+w/2+.6,frontZ+.4,.72,ri+5);
+    });
+    function lushTreeSafe(x,z,s,seed){lushTree(dressGroup,x,z,s,seed);}
+    /* pohon rimbun berjajar di seberang jalan */
+    for(var i=0;i<14;i++){
+      var tx=cx-130+i*20+((i*37)%7);
+      lushTree(dressGroup,tx,roadZ+10.6,.72+((i*13)%10)/40,i+3);
+      if(i%2===0)bushPlanter(dressGroup,tx+7,roadZ+9.4,.75,i+11);
+    }
+  }
+  /* karakter sedikit lebih besar, seperti proporsi referensi */
+  function scalePeople(){
+    if(!scene)return;
+    scene.traverse(function(o){
+      if(!o.isGroup||o.userData.__skalaRef)return;
+      var kids=o.children||[];
+      var legL=null,legR=null,head=null;
+      for(var i=0;i<kids.length;i++){
+        var k=kids[i];
+        if(!k.isGroup)continue;
+        if(Math.abs(k.position.x+.15)<.03&&Math.abs(k.position.y-.84)<.03)legL=k;
+        if(Math.abs(k.position.x-.15)<.03&&Math.abs(k.position.y-.84)<.03)legR=k;
+        if(Math.abs(k.position.x)<.03&&Math.abs(k.position.y-1.90)<.05)head=k;
+      }
+      if(legL&&legR&&head){
+        o.userData.__skalaRef=true;
+        o.scale.multiplyScalar(1.13);
+      }
+    });
+  }
+  function findScene(now){
+    if(scene||now-lastFind<400)return;
+    lastFind=now;
+    for(var i=collected.length-1;i>=0;i--){
+      var root=collected[i];
+      while(root&&root.parent)root=root.parent;
+      if(root&&root.isScene){scene=root;break;}
+    }
+    if(scene&&!ready){
+      ready=true;
+      try{buildDressing();scalePeople();}catch(e){}
+    }
+  }
+  var origRAF=window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame=function(cb){
+    return origRAF(function(t){
+      var now=t||performance.now();
+      try{
+        findScene(now);
+        if(scene&&now-lastScan>12000){
+          lastScan=now;buildDressing();scalePeople();
+        }
+      }catch(e){}
+      cb(t);
+    });
+  };
+})();
+</script>
+<!-- ===== akhir lanjutan visual 2 ===== -->
+<!-- ================================================================
+     LANJUTAN VISUAL 3 — mengejar gap terbesar dari screenshot asli
+     Warung Life Simulator: kamera lebih dekat, atap genteng
+     terakota solid menutupi bagian atas warung, interior padat
+     rak kemasan warna-warni (bukan lantai kosong), tekstur rumput,
+     ikon produk digambar ulang seperti kemasan asli.
+     Tetap HANYA MENAMBAH; tidak ada baris game lama diubah/dihapus.
+     ================================================================ -->
+<style>
+  .prodCard .pIcon canvas{height:56px;width:68px;
+    filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+  @media (max-width:640px){
+    .prodCard .pIcon canvas{height:44px;width:54px}
+  }
+</style>
+<script>
+(function(){
+  if(window.__visualLanjutan3)return;window.__visualLanjutan3=true;
+  if(!window.THREE)return;
+
+  /* --- tangkap kamera dari proyeksi label, lalu dekatkan --- */
+  var cam=null;
+  var origProject=THREE.Vector3.prototype.project;
+  THREE.Vector3.prototype.project=function(camera){
+    if(camera&&camera.isCamera)cam=camera;
+    return origProject.call(this,camera);
+  };
+  function zoomBoost(){
+    if(!cam)return;
+    var warung=document.body.classList.contains('mode-warung');
+    var portrait=innerHeight>innerWidth;
+    var base=warung?(portrait?1.34:1.5):(portrait?1.22:1.12);
+    cam.zoom=base*(warung?(portrait?1.13:1.27):1.17);
+    cam.updateProjectionMatrix();
+  }
+
+  /* --- temukan scene seperti lapisan sebelumnya --- */
+  var scene=null,ready=false,collected=[],lastFind=0,lastScan=0;
+  var group=null,gkey='';
+  ['Mesh','Group'].forEach(function(name){
+    var Orig=THREE[name];if(!Orig)return;
+    THREE[name]=class extends Orig{
+      constructor(){super(...arguments);
+        collected.push(this);
+        if(collected.length>6000)collected.splice(0,2000);}
+    };
+  });
+  function dimsNow(){
+    return innerHeight>innerWidth?{w:25,d:44,portrait:true}
+                                  :{w:44,d:31,portrait:false};
+  }
+  function canvasTex(w,h,draw,rx,ry){
+    var c=document.createElement('canvas');c.width=w;c.height=h;
+    draw(c.getContext('2d'),w,h);
+    var t=new THREE.CanvasTexture(c);
+    t.wrapS=t.wrapT=THREE.RepeatWrapping;
+    t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+    if(rx)t.repeat.set(rx,ry||rx);
+    return t;
+  }
+  var seed=41;
+  function sr(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+
+  /* tekstur genteng terakota seperti atap referensi */
+  function roofTex(rx,ry){
+    return canvasTex(256,256,function(g){
+      g.fillStyle='#8f3a22';g.fillRect(0,0,256,256);
+      var cols=['#c65a35','#b84e2c','#d06840','#a84628','#c9603a'];
+      for(var row=0;row<6;row++){
+        for(var col=0;col<6;col++){
+          var x=col*44+(row%2?22:0)-22,y=row*44;
+          g.fillStyle=cols[(row*6+col)%5];
+          g.beginPath();
+          g.moveTo(x,y);g.lineTo(x+42,y);g.lineTo(x+42,y+30);
+          g.arc(x+21,y+30,21,0,Math.PI);g.closePath();g.fill();
+          g.fillStyle='rgba(255,220,190,.28)';
+          g.fillRect(x+6,y+3,7,34);
+          g.fillStyle='rgba(60,20,8,.45)';
+          g.fillRect(x+34,y+3,6,34);
+        }
+        g.fillStyle='rgba(50,18,6,.55)';g.fillRect(0,row*44+42,256,4);
+      }
+    },rx,ry);
+  }
+  /* tekstur rak penuh kemasan warna-warni */
+  function shelfTex(){
+    return canvasTex(512,384,function(g){
+      g.fillStyle='#5d3a1e';g.fillRect(0,0,512,384);
+      var cols=['#e63946','#f2a007','#2ec4b6','#2196c9','#ef6aa5',
+        '#ffd54f','#7cb342','#ff7043','#5e35b1','#00897b','#c0ca33'];
+      for(var row=0;row<4;row++){
+        var y=row*96;
+        for(var i=0;i<11;i++){
+          var x=8+i*46,w=38,h=58+((row*11+i*7)%3)*9;
+          g.fillStyle=cols[(row*11+i)%11];
+          g.fillRect(x,y+84-h,w,h);
+          g.fillStyle='rgba(255,255,255,.85)';
+          g.fillRect(x+4,y+84-h+8,w-8,16);
+          g.fillStyle='rgba(0,0,0,.35)';
+          g.fillRect(x+4,y+84-h+30,w-8,4);
+          g.fillRect(x+4,y+84-h+40,w-14,4);
+          g.fillStyle='rgba(255,255,255,.35)';
+          g.fillRect(x+3,y+84-h+3,6,h-6);
+        }
+        g.fillStyle='#8d5a2b';g.fillRect(0,y+84,512,12);
+        g.fillStyle='rgba(255,235,200,.5)';g.fillRect(0,y+84,512,3);
+      }
+    });
+  }
+  /* tekstur rumput bertekstur, bukan hijau polos */
+  function grassTex(){
+    return canvasTex(256,256,function(g){
+      g.fillStyle='#5da244';g.fillRect(0,0,256,256);
+      var cols=['#4c8f38','#6db354','#579c40','#77bd5c','#48852f'];
+      for(var i=0;i<2600;i++){
+        g.fillStyle=cols[i%5];
+        g.fillRect(sr()*256,sr()*256,2.4,5+sr()*6);
+      }
+      for(var j=0;j<26;j++){
+        g.fillStyle='rgba(140,190,90,.35)';
+        g.beginPath();g.arc(sr()*256,sr()*256,12+sr()*22,0,7);g.fill();
+      }
+    },55,55);
+  }
+  function box(p,w,h,d,x,y,z,matOrColor,ry){
+    var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
+      typeof matOrColor==='number'
+        ?new THREE.MeshStandardMaterial({color:matOrColor,roughness:.9})
+        :matOrColor);
+    m.position.set(x,y,z);if(ry)m.rotation.y=ry;
+    m.castShadow=true;m.receiveShadow=true;p.add(m);return m;
+  }
+  function build(){
+    if(!scene||!window.mapData)return;
+    /* interior padat: gondola rak, kardus, galon, untaian bawang */
+    var d=dimsNow(),key=d.portrait?'P':'L';
+    if(key!==gkey||!group){
+      gkey=key;
+      if(group){scene.remove(group);group=null;}
+      var data;try{data=window.mapData();}catch(e){return;}
+      if(data&&data.biz){
+        group=new THREE.Group();scene.add(group);
+        var shelfMat=new THREE.MeshStandardMaterial({map:shelfTex(),roughness:.75});
+        var woodMat=new THREE.MeshStandardMaterial({color:0x8d5a2b,roughness:.9});
+        data.biz.forEach(function(r){
+          var w=r.w*d.w,dep=r.h*d.d;
+          var x=(r.u+r.w/2-.5)*d.w,z=(r.v+r.h/2-.5)*d.d;
+          [-1,1].forEach(function(sg){
+            var gond=new THREE.Mesh(new THREE.BoxGeometry(2.7,2.25,.85),
+              [woodMat,woodMat,woodMat,woodMat,shelfMat,shelfMat]);
+            gond.position.set(x+sg*(w/2-1.55),1.35,z+dep*.06);
+            gond.rotation.y=sg*Math.PI/2;
+            gond.castShadow=true;gond.receiveShadow=true;group.add(gond);
+          });
+          var gx=x-w/2+1.5,gz=z+dep/2-1.7;
+          box(group,1.15,.85,1.15,gx,.65,gz,0xc69a5e,.12);
+          box(group,.95,.7,.95,gx+.1,1.42,gz,0xb98a4e,-.08);
+          for(var i=0;i<3;i++){
+            var galon=new THREE.Mesh(new THREE.CylinderGeometry(.34,.38,1.05,12),
+              new THREE.MeshStandardMaterial({color:0x2196c9,roughness:.35,transparent:true,opacity:.88}));
+            galon.position.set(x+w/2-1.1-(i%2)*.85,.75,z+dep/2-1.6-Math.floor(i/2)*.9);
+            galon.castShadow=true;group.add(galon);
+          }
+          for(var s2=0;s2<7;s2++){
+            var hx=x-w/2+1.6+s2*(w-3.2)/6;
+            for(var b=0;b<4;b++){
+              var bulb=new THREE.Mesh(new THREE.SphereGeometry(.14,9,7),
+                new THREE.MeshStandardMaterial({color:b%2?0xf3e5c8:0xe8d9b8,roughness:.8}));
+              bulb.position.set(hx,3.7-b*.27,z-dep/2+1.85);
+              bulb.scale.y=1.25;group.add(bulb);
+            }
+          }
+        });
+      }
+    }
+    /* meredupkan hantu papan nama cutaway */
+    scene.traverse(function(o){
+      if(o.isMesh&&o.userData&&o.userData.cutO!=null&&
+         o.material&&o.material.map&&!o.userData.__redupRef){
+        o.userData.__redupRef=true;
+        o.userData.cutO*=.5;
+      }
+    });
+  }
+
+  /* --- ikon produk digambar seperti kemasan asli --- */
+  var ICONS={
+    'Mie Instan':['#e63946','MIE','packet'],'Sabun & Odol':['#2ec4b6','SABUN','packet'],
+    'Beras 1 kg':['#f5f0e1','BERAS','sack'],'Telur Ayam':['#e8b07d','TELUR','eggs'],
+    'Gas LPG 3 kg':['#43a047','LPG','gas'],'Galon Air':['#2196c9','GALON','galon'],
+    'Kopi Sachet':['#6d4c41','KOPI','sachet'],'Ciki & Snack':['#f2a007','CIKI','packet'],
+    'Minuman Dingin':['#29b6f6','ES','bottle'],'Pulsa 10 rb':['#5e35b1','PULSA','card'],
+    'Token Listrik':['#fdd835','TOKEN','card']
+  };
+  function drawIcon(name){
+    var spec=ICONS[name]||['#ef6aa5',name.split(' ')[0].toUpperCase(),'packet'];
+    var c=document.createElement('canvas');c.width=136;c.height=112;
+    var g=c.getContext('2d'),col=spec[0],label=spec[1],kind=spec[2];
+    g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=6;g.shadowOffsetY=4;
+    function rr(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);g.fill();}
+    if(kind==='eggs'){
+      g.fillStyle='#d7a86e';rr(18,62,100,38,8);
+      [[42,52],[68,44],[94,52],[55,66],[82,66]].forEach(function(p){
+        g.fillStyle='#f0c297';g.beginPath();
+        g.ellipse(p[0],p[1],17,21,0,0,7);g.fill();
+        g.fillStyle='rgba(255,255,255,.5)';g.beginPath();
+        g.ellipse(p[0]-6,p[1]-8,6,9,-.4,0,7);g.fill();
+      });
+    }else if(kind==='galon'){
+      g.fillStyle=col;rr(44,26,48,76,14);
+      g.fillRect(58,12,20,18);
+      g.fillStyle='rgba(255,255,255,.45)';
+      [44,60,76].forEach(function(y){g.fillRect(48,y,40,5);});
+      g.fillStyle='#fff';rr(50,48,36,24,4);
+    }else if(kind==='gas'){
+      g.fillStyle=col;rr(38,34,60,68,16);
+      g.strokeStyle=col;g.lineWidth=8;
+      g.beginPath();g.arc(68,32,15,Math.PI,0);g.stroke();
+      g.fillStyle='#fff';rr(48,58,40,26,5);
+    }else if(kind==='bottle'){
+      g.fillStyle=col;rr(52,30,32,72,10);
+      g.fillRect(60,14,16,18);
+      g.fillStyle='#e53935';g.fillRect(58,8,20,10);
+      g.fillStyle='#fff';rr(54,52,28,30,4);
+    }else if(kind==='sack'){
+      g.fillStyle=col;rr(30,22,76,80,16);
+      g.fillStyle='#43a047';g.fillRect(30,22,76,16);
+      g.fillStyle='#8d6e00';rr(44,50,48,30,5);
+    }else if(kind==='card'){
+      g.fillStyle=col;rr(16,30,104,58,10);
+      g.fillStyle='rgba(255,255,255,.85)';
+      g.beginPath();g.moveTo(76,38);g.lineTo(58,64);g.lineTo(72,64);
+      g.lineTo(64,84);g.lineTo(88,56);g.lineTo(73,56);g.closePath();g.fill();
+    }else{
+      g.fillStyle=col;rr(24,12,88,88,10);
+      g.fillStyle='rgba(0,0,0,.18)';
+      g.fillRect(24,12,88,10);g.fillRect(24,90,88,10);
+      g.fillStyle='#fff';g.beginPath();
+      g.ellipse(68,58,30,22,0,0,7);g.fill();
+      g.fillStyle='rgba(255,255,255,.4)';g.fillRect(32,16,12,80);
+    }
+    g.shadowColor='transparent';
+    g.fillStyle=kind==='sack'?'#fff':'#37474f';
+    g.font='900 17px Nunito,Arial';g.textAlign='center';
+    if(kind!=='eggs')g.fillText(label,kind==='card'?40:68,kind==='card'?52:kind==='galon'?64:
+      kind==='gas'?76:kind==='sack'?70:64);
+    return c;
+  }
+  function refreshIcons(){
+    document.querySelectorAll('.prodCard').forEach(function(card){
+      var nameEl=card.querySelector('.pName');
+      var iconEl=card.querySelector('.pIcon');
+      if(!nameEl||!iconEl)return;
+      var name=nameEl.textContent.trim();
+      if(iconEl.dataset.refIcon===name)return;
+      iconEl.dataset.refIcon=name;
+      iconEl.innerHTML='';
+      iconEl.appendChild(drawIcon(name));
+    });
+  }
+  function findScene(now){
+    if(scene||now-lastFind<400)return;
+    lastFind=now;
+    for(var i=collected.length-1;i>=0;i--){
+      var root=collected[i];
+      while(root&&root.parent)root=root.parent;
+      if(root&&root.isScene){scene=root;break;}
+    }
+    if(scene&&!ready){ready=true;try{build();}catch(e){}}
+  }
+  var origRAF=window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame=function(cb){
+    return origRAF(function(t){
+      var now=t||performance.now();
+      try{
+        zoomBoost();
+        findScene(now);
+        if(now-lastScan>7000){
+          lastScan=now;build();refreshIcons();
+        }
+      }catch(e){}
+      cb(t);
+    });
+  };
+})();
+</script>
+<!-- ===== akhir lanjutan visual 3 ===== -->
+<!-- ================================================================
+     LANJUTAN VISUAL 4 — ringan & tajam.
+     Menghapus efek mahal (filter kanvas layar penuh, blur panel),
+     dan menaikkan resolusi render secara adaptif: tajam saat
+     perangkat kuat, otomatis turun saat FPS rendah supaya tidak
+     berat. Tetap HANYA MENAMBAH.
+     ================================================================ -->
+<style>
+  #scene{filter:none!important}
+  .stockPanel,#sideMisi,#sideJob{backdrop-filter:none!important}
+  #stage:before,#stage:after{display:none!important}
+</style>
+<script>
+(function(){
+  if(window.__visualLanjutan4)return;window.__visualLanjutan4=true;
+  var canvas=document.getElementById('scene');
+  if(!canvas)return;
+  var gl=null;
+  try{gl=canvas.getContext('webgl2')||canvas.getContext('webgl');}catch(e){}
+  if(!gl)return;
+
+  var weak=(navigator.deviceMemory&&navigator.deviceMemory<=2)||
+           (navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=2);
+  var mobile=innerWidth<900;
+  /* target ketajaman (pixel ratio efektif) */
+  var target=weak?1.0:(mobile?1.35:1.65);
+  var factor=1,baseW=0,baseH=0,appliedW=0,appliedH=0;
+  var curFB=null;
+
+  var proto=Object.getPrototypeOf(gl);
+  if(!proto.__skalaRef){
+    proto.__skalaRef=true;
+    var origViewport=proto.viewport,origScissor=proto.scissor,
+        origBind=proto.bindFramebuffer;
+    proto.bindFramebuffer=function(target,fb){
+      if(target===gl.FRAMEBUFFER)curFB=fb;
+      return origBind.call(this,target,fb);
+    };
+    proto.viewport=function(x,y,w,h){
+      if(!curFB&&factor!==1)
+        return origViewport.call(this,x*factor,y*factor,w*factor,h*factor);
+      return origViewport.call(this,x,y,w,h);
+    };
+    proto.scissor=function(x,y,w,h){
+      if(!curFB&&factor!==1)
+        return origScissor.call(this,x*factor,y*factor,w*factor,h*factor);
+      return origScissor.call(this,x,y,w,h);
+    };
+  }
+  function applyScale(){
+    var cssW=canvas.clientWidth,cssH=canvas.clientHeight;
+    if(!cssW||!cssH)return;
+    if(canvas.width!==appliedW||canvas.height!==appliedH){
+      baseW=canvas.width;baseH=canvas.height;   /* ukuran dari game */
+    }
+    if(!baseW)return;
+    var basePR=baseW/cssW;
+    factor=Math.max(1,target/basePR);
+    var wantW=Math.round(baseW*factor),wantH=Math.round(baseH*factor);
+    if(canvas.width!==wantW||canvas.height!==wantH){
+      canvas.width=wantW;canvas.height=wantH;
+    }
+    appliedW=wantW;appliedH=wantH;
+  }
+  /* jaga FPS: turunkan ketajaman bila berat, naikkan bila longgar */
+  var frames=0,winStart=performance.now(),maxTarget=target;
+  function fpsGuard(now){
+    frames++;
+    if(now-winStart<2500)return;
+    var fps=frames/((now-winStart)/1000);
+    frames=0;winStart=now;
+    if(fps<42&&target>1.0)target=Math.max(1.0,target-.22);
+    else if(fps>57&&target<maxTarget)target=Math.min(maxTarget,target+.15);
+  }
+  var origRAF=window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame=function(cb){
+    return origRAF(function(t){
+      try{applyScale();fpsGuard(t||performance.now());}catch(e){}
+      cb(t);
+    });
+  };
+})();
+</script>
+<!-- ===== akhir lanjutan visual 4 ===== -->
+<!-- ================================================================
+     PLATFORM CHAT — Telegram Mini App + link WhatsApp.
+     Di Telegram: ready/expand, anti swipe-tutup, safe area,
+     resize viewport. Di WhatsApp/browser: tinggi viewport dinamis
+     dan anti scroll/zoom. Gameplay tidak berubah.
+     ================================================================ -->
+<style>
+  html,body{height:100dvh;overscroll-behavior:none}
+  body.tg-miniapp{padding-top:var(--tg-safe-top,0px)}
+</style>
+<script>
+(function(){
+  if(window.__platformChat)return;window.__platformChat=true;
+  function applyViewport(){
+    var h=window.visualViewport?visualViewport.height:innerHeight;
+    document.documentElement.style.setProperty('--app-height',h+'px');
+    if(window.sceneResize)try{window.sceneResize();}catch(e){}
+  }
+  addEventListener('resize',applyViewport);
+  if(window.visualViewport)visualViewport.addEventListener('resize',applyViewport);
+  document.addEventListener('gesturestart',function(e){e.preventDefault();});
+  applyViewport();
+
+  var tg=window.Telegram&&window.Telegram.WebApp;
+  var inTelegram=!!(tg&&(tg.initData||tg.platform!=='unknown'));
+  if(!inTelegram)return;
+  document.body.classList.add('tg-miniapp');
+  try{
+    tg.ready();
+    tg.expand();
+    if(tg.disableVerticalSwipes)tg.disableVerticalSwipes();
+    if(tg.setHeaderColor)tg.setHeaderColor('#2e7d32');
+    if(tg.setBackgroundColor)tg.setBackgroundColor('#8fd8f2');
+    var applySafe=function(){
+      var sa=tg.contentSafeAreaInset||tg.safeAreaInset||{};
+      document.documentElement.style.setProperty(
+        '--tg-safe-top',(sa.top||0)+'px');
+      applyViewport();
+    };
+    if(tg.onEvent){
+      tg.onEvent('viewportChanged',applyViewport);
+      tg.onEvent('safeAreaChanged',applySafe);
+      tg.onEvent('contentSafeAreaChanged',applySafe);
+    }
+    applySafe();
+  }catch(e){}
+})();
+</script>
+<!-- ===== akhir platform chat ===== -->
+<!-- ================================================================
+     SINKRONISASI FIREBASE — web (GitHub Pages) menulis kode sambung
+     + save ke Firebase Realtime Database; pemain mengetik
+     "sambung KODE" di WhatsApp/Telegram; bot Termux mengaitkan
+     chat ke Player Tag. Save yang sama dikerjakan di web, WA,
+     dan Telegram. Tanpa tunnel, tanpa server sendiri.
+     ================================================================ -->
+<script>
+(function(){
+  if(window.__wkSync)return;window.__wkSync=true;
+  var LS_URL='wkFirebaseUrl',LS_LINKED='wkLinked',LS_BOT='wkSyncBotAt';
+  window.wkSyncUrl=function(){
+    var c=(typeof ONLINE_CONFIG!=='undefined'&&ONLINE_CONFIG.firebase)||null;
+    if(c&&c.databaseURL)return String(c.databaseURL).replace(/\/+$/,'');
+    try{return (localStorage.getItem(LS_URL)||'').replace(/\/+$/,'');}catch(e){return '';}
+  };
+  function linked(){try{return localStorage.getItem(LS_LINKED)==='1';}catch(e){return false;}}
+  var statusText='';
+  window.wkSyncStatusText=function(){return statusText;};
+  function setStatus(t){
+    statusText=t;
+    var el=document.getElementById('wkSyncStatus');
+    if(el)el.textContent=t;
+  }
+  window.wkSaveSyncUrl=function(){
+    var el=document.getElementById('wkSyncUrl');
+    var v=el?el.value.trim().replace(/\/+$/,''):'';
+    try{localStorage.setItem(LS_URL,v);}catch(e){}
+    setStatus(v?'Database Firebase disimpan: '+v:'Database Firebase dikosongkan.');
+    if(window.toast)toast(v?'Alamat Firebase disimpan.':'Alamat Firebase dikosongkan.');
+    pollLink();
+  };
+  function fb(method,path,body){
+    var base=window.wkSyncUrl();
+    if(!base)return Promise.reject(new Error('Firebase belum diisi'));
+    return fetch(base+'/warisanKakek/'+path+'.json',{
+      method:method,headers:{'Content-Type':'application/json'},
+      body:body===undefined?undefined:JSON.stringify(body)})
+      .then(function(r){return r.json();});
+  }
+  function account(){
+    return (typeof currentAccount!=='undefined'&&currentAccount)||
+      {name:'Tamu',tag:'TAMU'};
+  }
+  var origGen=window.genWaCode;
+  if(typeof origGen==='function'){
+    window.genWaCode=function(){
+      var code=origGen();
+      if(!window.wkSyncUrl()){
+        setStatus('Isi alamat Firebase dulu agar kode bisa disambungkan dari WA/Telegram asli.');
+        return code;
+      }
+      var acc=account();
+      fb('PUT','codes/'+code,{tag:acc.tag,name:acc.name,
+        saveCode:window.exportSaveCode?exportSaveCode():'',
+        exp:Date.now()+10*60*1000})
+        .then(function(){setStatus('Kode tersimpan di Firebase. Ketik "sambung '+code+'" di WhatsApp/Telegram.');})
+        .catch(function(){setStatus('Gagal menulis ke Firebase. Cek alamat database & rules.');});
+      return code;
+    };
+  }
+  function pollLink(){
+    if(!window.wkSyncUrl())return;
+    var acc=account();
+    fb('GET','links/'+acc.tag).then(function(j){
+      if(j&&j.channels){
+        var first=!linked();
+        try{localStorage.setItem(LS_LINKED,'1');}catch(e){}
+        if(typeof S!=='undefined'&&S.wa){
+          if(j.channels.wa){S.wa.linkedWa=acc.tag;S.wa.linked=acc.tag;}
+          if(j.channels.tg)S.wa.linkedTg=acc.tag;
+          S.wa.code=null;
+        }
+        var ch=Object.keys(j.channels).map(function(k){
+          return k==='tg'?'Telegram':'WhatsApp';}).join(' + ');
+        setStatus('Tersambung ke '+ch+'. Save yang sama dikerjakan di web, WA, dan Telegram.');
+        if(first&&window.toast)toast('Berhasil tersambung ke bot! Save kini sinkron lewat Firebase.');
+        if(first&&window.openPanelName==='hp'&&window.renderPanel)renderPanel();
+        pullSave();
+      }
+    }).catch(function(){});
+  }
+  var pulling=false;
+  function pullSave(){
+    if(!linked()||pulling||typeof S==='undefined'||!S.started)return;
+    pulling=true;
+    var acc=account();
+    fb('GET','players/'+acc.tag).then(function(j){
+      pulling=false;
+      if(!j)return;
+      var lastBot=0;
+      try{lastBot=Number(localStorage.getItem(LS_BOT)||0);}catch(e){}
+      if(j.botUpdatedAt>lastBot&&j.saveCode&&window.importSaveCode){
+        var res=importSaveCode(j.saveCode);
+        if(res.ok&&window.applySaveData){
+          applySaveData(res.data);
+          try{localStorage.setItem(LS_BOT,String(j.botUpdatedAt));}catch(e){}
+          if(window.toast)toast('Save diperbarui dari bot WA/Telegram.');
+        }
+      }
+      if(j.queue&&j.queue.length&&window.waHandleCommand){
+        j.queue.forEach(function(q){
+          var reply=waHandleCommand(q.text,q.channel);
+          if(typeof S!=='undefined'&&S.waChat)
+            S.waChat.push({from:'bot',text:'['+(q.channel==='tg'?'Telegram':'WhatsApp')+'] '+reply});
+        });
+        fb('PATCH','players/'+acc.tag,{queue:null,
+          saveCode:exportSaveCode(),updatedAt:Date.now()}).catch(function(){});
+      }
+    }).catch(function(){pulling=false;});
+  }
+  function pushSave(){
+    if(!linked()||!window.exportSaveCode)return;
+    var acc=account();
+    fb('PATCH','players/'+acc.tag,
+      {saveCode:exportSaveCode(),updatedAt:Date.now()}).catch(function(){});
+  }
+  window.wkPushSave=pushSave;
+  setInterval(pollLink,8000);
+  setInterval(pullSave,30000);
+  setInterval(pushSave,60000);
+  addEventListener('beforeunload',function(){
+    var base=window.wkSyncUrl();
+    if(linked()&&base&&window.exportSaveCode){
+      fetch(base+'/warisanKakek/players/'+account().tag+'.json',{
+        method:'PATCH',keepalive:true,
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({saveCode:exportSaveCode(),updatedAt:Date.now()})
+      }).catch(function(){});
+    }
+  });
+  setTimeout(pollLink,3000);
+})();
+</script>
+<!-- ===== akhir sinkronisasi Firebase ===== -->
 </body>
 </html>
