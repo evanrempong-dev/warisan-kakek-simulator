@@ -16616,6 +16616,10 @@ var cur=null;
 function adaPegawai(k){var id=PEG[k];return id&&typeof empJoined==='function'&&empJoined(id);}
 window.__layaniManual=function(kind){
  var menu=MENU[kind];if(!menu)return;
+ /* usaha yang belum dibuka tidak bisa dilayani manual */
+ var terbuka=kind==='pecel'?!!(S.pecel&&S.pecel.owned)
+   :(typeof bizOpen==='function'&&(bizOpen(kind)||(kind==='warkop'&&S.unlocked&&S.unlocked.warkop)));
+ if(!terbuka){toast(NAMA[kind]+' belum dibuka. Selesaikan babnya dulu ya.');return;}
  /* anti-spam: pelanggan manual berikutnya menunggu 90 detik per usaha */
  if(!S.manualAt||typeof S.manualAt!=='object')S.manualAt={};
  var sisa=90000-(Date.now()-(S.manualAt[kind]||0));
@@ -16663,6 +16667,7 @@ setInterval(function(){
  if(!panel||panel.offsetParent===null)return;
  if(panel.querySelector('.manualServeBtn'))return;
  var t=panel.textContent||'';
+ if(/Belum Dibuka/.test(t))return; /* panel usaha terkunci: tanpa tombol Layani */
  var kind=null;
  if(/Warteg/.test(t))kind='warteg';else if(/Warkop/.test(t))kind='warkop';
  else if(/Angkringan/.test(t))kind='angkringan';else if(/Bengkel/.test(t))kind='bengkel';
