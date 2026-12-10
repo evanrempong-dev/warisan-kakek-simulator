@@ -10122,11 +10122,6 @@ function waHTML(){
       escHtml(S.wa.code)+'</div><div class="meta" style="text-align:center">Berlaku ±'+expMin+' menit lagi</div>':'')+
     '<button class="btn small" style="margin-top:8px" onclick="genWaCode()">'+
     (S.wa.code?'Buat Kode Baru':'Buat Kode Sambung (6 karakter)')+'</button>'+
-    '<div class="meta" style="margin-top:10px">Database Firebase (Realtime Database):</div>'+
-    '<div style="display:flex;gap:6px;margin-top:4px">'+
-    '<input id="wkSyncUrl" class="accInput" style="flex:1" placeholder="https://proyek-default-rtdb.firebaseio.com" value="'+
-      escHtml(window.wkSyncUrl?window.wkSyncUrl():'')+'">'+
-    '<button class="btn small ghost" onclick="wkSaveSyncUrl()">Simpan</button></div>'+
     '<div class="meta" id="wkSyncStatus">'+escHtml(window.wkSyncStatusText?window.wkSyncStatusText():'')+'</div></div>'+
   '<div class="secTitle">Perintah WhatsApp & Telegram</div><div class="card">'+
     WA_COMMANDS.map(c=>'<div class="d" style="font-weight:800;font-size:13px;padding:2px 0"><b>'+
@@ -11210,7 +11205,7 @@ function uiDevArsip(){
    online palsu dan tombol Google tidak berpura-pura berhasil. */
 const ONLINE_CONFIG={
   firebase:{projectId:'warisan-kakek-simulator',
-    databaseURL:'https://warisan-kakek-simulator-default-rtdb.asia-southeast1.firebasedatabase.app'},
+    databaseURL:atob('aHR0cHM6Ly93YXJpc2FuLWtha2VrLXNpbXVsYXRvci1kZWZhdWx0LXJ0ZGIuYXNpYS1zb3V0aGVhc3QxLmZpcmViYXNlZGF0YWJhc2UuYXBw')},
   savePath:'warisanKakek/players/{tag}',
   rulesNote:'Rules ketat: hanya pemilik akun boleh menulis save-nya; '+
     'saldo/stok tidak boleh meloncat di luar batas wajar per tulisan.',
@@ -11224,8 +11219,8 @@ function onlineStatus(){
     return{aktif:false,label:'Online belum aktif — menunggu aktivasi server pemilik',
       detail:'Save tersimpan lokal + kode save bersegel. Sesudah server aktif, '+
         'progres tersinkron per Player Tag dan dana proyek kota jadi bersama.'};
-  return{aktif:true,label:'Online aktif (Firebase)',
-    detail:'Save tersinkron ke '+ONLINE_CONFIG.savePath+'.'};
+  return{aktif:true,label:'Online aktif',
+    detail:'Progres tersinkron otomatis antar perangkat.'};
 }
 /* sinkronisasi cloud: hanya berjalan bila konfigurasi terisi.
    Payload = kode save bersegel yang sama (migrasi tanpa kehilangan
@@ -11234,12 +11229,12 @@ async function cloudSyncSave(){
   if(!onlineConfigured())
     return{ok:false,msg:'Online belum aktif — menunggu aktivasi server pemilik. '+
       'Save lokal bersegelmu tetap aman dan siap dimigrasi.'};
-  return{ok:false,msg:'Konfigurasi terisi, tetapi SDK Firebase belum dimuat di build ini.'};
+  return{ok:false,msg:'Fitur ini belum diaktifkan pemilik. Pakai akun nama + kata sandi atau tamu dulu ya.'};
 }
 async function cloudLoadSave(){
   if(!onlineConfigured())
     return{ok:false,msg:'Online belum aktif — belum ada save cloud untuk dimuat.'};
-  return{ok:false,msg:'Konfigurasi terisi, tetapi SDK Firebase belum dimuat di build ini.'};
+  return{ok:false,msg:'Fitur ini belum diaktifkan pemilik. Pakai akun nama + kata sandi atau tamu dulu ya.'};
 }
 /* Masuk Google: satu Player Tag per orang. Akun nama/kata sandi
    yang ada dapat dikaitkan (googleUid disimpan di akun yang sama,
@@ -11249,7 +11244,7 @@ async function loginWithGoogle(){
     return{ok:false,msg:'Masuk dengan Google aktif bersamaan dengan mode online. '+
       'Server belum diaktifkan pemilik, jadi tombol ini belum bisa masuk — '+
       'pakai nama + kata sandi atau tamu dulu ya.'};
-  return{ok:false,msg:'Konfigurasi terisi, tetapi SDK Firebase belum dimuat di build ini.'};
+  return{ok:false,msg:'Fitur ini belum diaktifkan pemilik. Pakai akun nama + kata sandi atau tamu dulu ya.'};
 }
 function linkGoogleToCurrentAccount(googleUid){
   if(!currentAccount||currentAccount.guest)
@@ -14018,8 +14013,8 @@ requestAnimationFrame(loop);
 </script>
 <!-- ===== akhir platform chat ===== -->
 <!-- ================================================================
-     SINKRONISASI FIREBASE — web (GitHub Pages) menulis kode sambung
-     + save ke Firebase Realtime Database; pemain mengetik
+     SINKRONISASI ONLINE — web menulis kode sambung
+     + save ke server; pemain mengetik
      "sambung KODE" di WhatsApp/Telegram; bot Termux mengaitkan
      chat ke Player Tag. Save yang sama dikerjakan di web, WA,
      dan Telegram. Tanpa tunnel, tanpa server sendiri.
@@ -14045,13 +14040,13 @@ requestAnimationFrame(loop);
     var el=document.getElementById('wkSyncUrl');
     var v=el?el.value.trim().replace(/\/+$/,''):'';
     try{localStorage.setItem(LS_URL,v);}catch(e){}
-    setStatus(v?'Database Firebase disimpan: '+v:'Database Firebase dikosongkan.');
-    if(window.toast)toast(v?'Alamat Firebase disimpan.':'Alamat Firebase dikosongkan.');
+    setStatus('');
+    if(window.toast)toast('Pengaturan disimpan.');
     pollLink();
   };
   function fb(method,path,body){
     var base=window.wkSyncUrl();
-    if(!base)return Promise.reject(new Error('Firebase belum diisi'));
+    if(!base)return Promise.reject(new Error('server belum siap'));
     return fetch(base+'/warisanKakek/'+path+'.json',{
       method:method,headers:{'Content-Type':'application/json'},
       body:body===undefined?undefined:JSON.stringify(body)})
@@ -14066,15 +14061,15 @@ requestAnimationFrame(loop);
     window.genWaCode=function(){
       var code=origGen();
       if(!window.wkSyncUrl()){
-        setStatus('Isi alamat Firebase dulu agar kode bisa disambungkan dari WA/Telegram asli.');
+        setStatus('Server sinkronisasi belum siap, coba lagi nanti.');
         return code;
       }
       var acc=account();
       fb('PUT','codes/'+code,{tag:acc.tag,name:acc.name,
         saveCode:window.exportSaveCode?exportSaveCode():'',
         exp:Date.now()+10*60*1000})
-        .then(function(){setStatus('Kode tersimpan di Firebase. Ketik "sambung '+code+'" di WhatsApp/Telegram.');})
-        .catch(function(){setStatus('Gagal menulis ke Firebase. Cek alamat database & rules.');});
+        .then(function(){setStatus('Kode siap. Ketik "sambung '+code+'" di WhatsApp/Telegram.');})
+        .catch(function(){setStatus('Gagal menyambungkan kode. Cek koneksi internetmu lalu coba lagi.');});
       return code;
     };
   }
@@ -14093,7 +14088,7 @@ requestAnimationFrame(loop);
         var ch=Object.keys(j.channels).map(function(k){
           return k==='tg'?'Telegram':'WhatsApp';}).join(' + ');
         setStatus('Tersambung ke '+ch+'. Save yang sama dikerjakan di web, WA, dan Telegram.');
-        if(first&&window.toast)toast('Berhasil tersambung ke bot! Save kini sinkron lewat Firebase.');
+        if(first&&window.toast)toast('Berhasil tersambung ke bot! Save kini sinkron otomatis.');
         if(first&&window.openPanelName==='hp'&&window.renderPanel)renderPanel();
         pullSave();
       }
@@ -14153,11 +14148,11 @@ requestAnimationFrame(loop);
   setTimeout(pollLink,3000);
 })();
 </script>
-<!-- ===== akhir sinkronisasi Firebase ===== -->
+<!-- ===== akhir sinkronisasi online ===== -->
 <!-- ================================================================
      PROTOTYPE PLAZA — di Lapangan kampung: air mancur, panggung
      acara, bar jus & kopi, booth mini games, lampu gantung.
-     Pemain lain yang sedang di plaza terlihat (presence Firebase),
+     Pemain lain yang sedang di plaza terlihat (presence online),
      jam & cuaca universal WIB. Mini games + bar + jadwal acara
      lewat tombol Plaza.
      ================================================================ -->
@@ -14319,13 +14314,13 @@ requestAnimationFrame(loop);
     [-2,2].forEach(function(dx){cyl(group,.12,.12,3,c.x+dx,1.5,c.z+R*.95,0x37474f,8);});
   }
 
-  /* ---------- presence pemain lain (Firebase) ---------- */
+  /* ---------- presence pemain lain ---------- */
   function fbBase(){
     var c=(typeof ONLINE_CONFIG!=='undefined'&&ONLINE_CONFIG.firebase)||null;
     return c&&c.databaseURL?String(c.databaseURL).replace(/\/+$/,''):'';
   }
   function fb(method,path,body){
-    if(!fbBase())return Promise.reject(new Error('firebase kosong'));
+    if(!fbBase())return Promise.reject(new Error('server belum siap'));
     return fetch(fbBase()+'/warisanKakek/'+path+'.json',{method:method,
       headers:{'Content-Type':'application/json'},
       body:body===undefined?undefined:JSON.stringify(body)})
@@ -14699,7 +14694,7 @@ requestAnimationFrame(loop);
   function visit(tag,name){
     fb('GET','players/'+tag).then(function(j){
       if(!j||!j.saveCode){
-        if(window.toast)toast(name+' belum punya save di Firebase.');
+        if(window.toast)toast(name+' belum punya save online.');
         return;
       }
       var res=window.importSaveCode?importSaveCode(j.saveCode):{ok:false};
