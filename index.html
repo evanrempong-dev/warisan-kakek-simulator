@@ -14818,5 +14818,103 @@ requestAnimationFrame(loop);
 }
 </style>
 <!-- ===== akhir rapikan tata letak HP ===== -->
+<!-- ===== LOGIN GOOGLE (Firebase Auth) ===== -->
+<script>
+(function(){
+  var CFG={apiKey:'AIzaSyAFS0Gc60d-o6rr05pbGzuHh0PQ928b-0Y',
+    authDomain:'warisan-kakek-simulator.firebaseapp.com',
+    projectId:'warisan-kakek-simulator',
+    appId:'1:107939043344:web:efae294d5ec6e6f5a15295'};
+  var loading=null;
+  function loadSDK(){
+    if(window.firebase&&firebase.auth)return Promise.resolve();
+    if(loading)return loading;
+    loading=new Promise(function(res,rej){
+      var s1=document.createElement('script');
+      s1.src='https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js';
+      s1.onload=function(){
+        var s2=document.createElement('script');
+        s2.src='https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js';
+        s2.onload=function(){res();};
+        s2.onerror=function(){rej(new Error('sdk'));};
+        document.head.appendChild(s2);
+      };
+      s1.onerror=function(){rej(new Error('sdk'));};
+      document.head.appendChild(s1);
+    });
+    return loading;
+  }
+  function ensureApp(){
+    if(!firebase.apps.length)firebase.initializeApp(CFG);
+    return firebase.auth();
+  }
+  function applyGoogleUser(user){
+    var uid=user.uid;
+    var name=(typeof sanitizeName==='function'&&sanitizeName(user.displayName||''))||'Pemain';
+    var accs=Array.from(accountRegistry.values());
+    var existing=accs.find(function(a){return a.googleUid===uid;});
+    if(existing){
+      setCurrentAccount(existing.name,existing.tag,false);
+      if(existing.save){
+        var r=importSaveCode(existing.save);
+        if(r.ok){applySaveData(r.data);window.__saveLoaded=true;}
+      }
+      return{ok:true,msg:'Selamat datang lagi, '+existing.name+'! Player Tag: '+existing.tag};
+    }
+    if(typeof currentAccount!=='undefined'&&currentAccount&&!currentAccount.guest){
+      var link=linkGoogleToCurrentAccount(uid);
+      if(link.ok)return link;
+    }
+    var tag=makePlayerTag(name+uid.slice(0,4));
+    var taken=function(t){return accs.some(function(a){return a.tag===t;});};
+    while(taken(tag))tag=makePlayerTag(name+Math.random());
+    accountRegistry.set('google:'+uid,
+      {name:name,tag:tag,salt:'',hash:'',save:null,googleUid:uid});
+    setCurrentAccount(name,tag,false);
+    return{ok:true,msg:'Selamat datang, '+name+'! Player Tag: '+tag};
+  }
+  window.loginWithGoogle=async function(){
+    try{
+      await loadSDK();
+      var auth=ensureApp();
+      var provider=new firebase.auth.GoogleAuthProvider();
+      var cred;
+      try{cred=await auth.signInWithPopup(provider);}
+      catch(e){
+        if(e&&/popup|blocked|cancelled/.test(e.code||'')){
+          await auth.signInWithRedirect(provider);
+          return{ok:true,msg:'Mengalihkan ke Google...'};
+        }
+        throw e;
+      }
+      var r=applyGoogleUser(cred.user);
+      if(typeof hideAccountScreen==='function')hideAccountScreen();
+      if(typeof finishBoot==='function')finishBoot();
+      return r;
+    }catch(e){
+      var code=(e&&e.code)||'';
+      if(/unauthorized-domain/.test(code))
+        return{ok:false,msg:'Domain ini belum diizinkan untuk login Google. Hubungi pemilik game ya.'};
+      if(/operation-not-allowed/.test(code))
+        return{ok:false,msg:'Login Google belum diaktifkan pemilik. Pakai akun nama + kata sandi atau tamu dulu ya.'};
+      if(/network/.test(code))
+        return{ok:false,msg:'Koneksi bermasalah. Cek internetmu lalu coba lagi.'};
+      return{ok:false,msg:'Login Google gagal. Coba lagi sebentar lagi ya.'};
+    }
+  };
+  /* hasil redirect (HP yang popup-nya diblokir) */
+  loadSDK().then(function(){
+    return ensureApp().getRedirectResult();
+  }).then(function(cred){
+    if(cred&&cred.user){
+      var r=applyGoogleUser(cred.user);
+      if(window.toast)toast(r.msg);
+      if(typeof hideAccountScreen==='function')hideAccountScreen();
+      if(typeof finishBoot==='function')finishBoot();
+    }
+  }).catch(function(){});
+})();
+</script>
+<!-- ===== akhir login Google ===== -->
 </body>
 </html>
