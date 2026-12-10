@@ -3764,11 +3764,33 @@ function tolakCustomer(){
 const HARI_NM=['SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU','MINGGU'];
 const BULAN_NM=['JAN','FEB','MAR','APR','MEI','JUN','JUL','AGS','SEP','OKT','NOV','DES'];
 function hariNama(){return HARI_NM[(S.day-1)%7];}
+/* JAM REAL LIFE: semua pemain memakai jam WIB (Asia/Jakarta) yang
+   sama, persiapan plaza multiplayer & mini game bareng. Hari game
+   (tenggat utang 90 hari) tetap maju lewat tidur. */
+function jakartaNow(){
+  try{
+    const p=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',
+      weekday:'short',day:'numeric',month:'short',
+      hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})
+      .formatToParts(new Date());
+    const g=t=>{const x=p.find(y=>y.type===t);return x?x.value:'';};
+    return{hh:Number(g('hour'))%24,mm:Number(g('minute')),ss:Number(g('second')),
+      hari:g('weekday').toUpperCase(),tgl:g('day'),bln:g('month').toUpperCase()};
+  }catch(e){const d=new Date();
+    return{hh:d.getHours(),mm:d.getMinutes(),ss:d.getSeconds(),
+      hari:'',tgl:d.getDate(),bln:''};}
+}
+function syncRealClock(){
+  const j=jakartaNow();
+  S.clock=j.hh*60+j.mm+j.ss/60;
+  return j;
+}
 function updateHUD(){
   const hh=Math.floor(S.clock/60),mm=Math.floor(S.clock%60);
-  $('#hudClock').textContent=String(hh).padStart(2,'0')+'.'+String(mm).padStart(2,'0');
-  $('#hudDate').textContent=hariNama()+', '+tanggal()+' '+
-    BULAN_NM[Math.floor((S.day-1)/30)%12]+' • Hari '+S.day;
+  $('#hudClock').textContent=String(hh).padStart(2,'0')+'.'+String(mm).padStart(2,'0')+' WIB';
+  {const j=jakartaNow();
+   $('#hudDate').textContent=(j.hari?j.hari+', ':'')+j.tgl+' '+j.bln+
+     ' • Hari '+S.day;}
   let stars='';for(let i=1;i<=5;i++)stars+='<span class="'+(S.rep>=i-.25?'':'off')+'">★</span>';
   $('#stars').innerHTML=stars;$('#hudRep').textContent=S.rep.toFixed(1);
   $('#energyFill').style.width=clamp(S.energy,0,100)+'%';
@@ -12771,9 +12793,10 @@ function loop(now){
   lastFrameAt=now;
   const dtReal=Math.min(0.05,(now-lastT)/1000);lastT=now;
   const t=now/1000;
+  syncRealClock(); /* jam real life WIB, sama untuk semua pemain */
+  hudT-=dtReal;if(hudT<=0){hudT=0.5;try{updateHUD();}catch(e){}}
   if(S.started&&!S.paused&&!S.over){
     const dt=dtReal; /* kecepatan normal saja */
-    S.clock+=dt*10; // 1 jam game = 6 detik
     spawnLogic(dt);
     updateCustomers(dt);
     kurirTick(dt);
@@ -12783,7 +12806,7 @@ function loop(now){
       checkEvents();wargaTick();hajatanTick();cekTradingOpen();checkCerita();checkWeather();}
     if(S.clock>=1260&&S.tidurIngatDay!==S.day){S.tidurIngatDay=S.day;
       toast('Sudah jam 21.00 — waktunya istirahat. Tidur di Rumah Kakek.');}
-    if(S.clock>=1440){S.clock=1439;endDay(true);}
+    /* tengah malam WIB: jam berputar sendiri, hari game maju lewat tidur */
     hudT-=dtReal;if(hudT<=0){hudT=0.25;updateHUD();}
     noteT-=dtReal;if(noteT<=0){noteT=0.6;renderNote();}
     dotT-=dtReal;if(dotT<=0){dotT=1;refreshDots();
