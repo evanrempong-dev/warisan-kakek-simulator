@@ -16624,6 +16624,11 @@ var cur=null;
 function adaPegawai(k){var id=PEG[k];return id&&typeof empJoined==='function'&&empJoined(id);}
 window.__layaniManual=function(kind){
  var menu=MENU[kind];if(!menu)return;
+ /* anti-spam: pelanggan manual berikutnya menunggu 90 detik per usaha */
+ if(!S.manualAt||typeof S.manualAt!=='object')S.manualAt={};
+ var sisa=90000-(Date.now()-(S.manualAt[kind]||0));
+ if(sisa>0){toast('Pelanggan berikutnya belum datang. Tunggu '+Math.ceil(sisa/1000)+' detik lagi ya.');return;}
+ if(S.energy<2){toast('Energi habis! Tidur dulu biar pulih.');return;}
  var n=2+Math.floor(Math.random()*2),idx=[];
  while(idx.length<n){var i=Math.floor(Math.random()*menu.length);if(idx.indexOf(i)<0)idx.push(i);}
  cur={kind:kind,order:idx,done:{},nama:PEL[Math.floor(Math.random()*PEL.length)]};
@@ -16651,8 +16656,11 @@ window.__tapItem=function(i){
 window.__selesaiLayani=function(){
  var menu=MENU[cur.kind];
  var total=cur.order.reduce(function(a,i){return a+menu[i][1];},0);
+ /* energi dicek SEBELUM bayaran masuk, biar tidak bisa farming saat energi 0 */
+ if(typeof useEnergy==='function'&&!useEnergy(2))return;
+ if(!S.manualAt||typeof S.manualAt!=='object')S.manualAt={};
+ S.manualAt[cur.kind]=Date.now();
  earn(total,cur.kind);
- if(typeof useEnergy==='function')useEnergy(2);
  toast(cur.nama+' membayar '+fmt(total)+'. Terima kasih!');
  document.getElementById('manualServe').style.display='none';
  if(typeof updateHUD==='function')updateHUD();
