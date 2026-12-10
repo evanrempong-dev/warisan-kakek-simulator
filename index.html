@@ -16592,5 +16592,90 @@ function build(scene){
 
 <style>#kotaBtn,#pulangKampungBtn{display:none!important}</style>
 <script>/* Bab 11 Kota ditiadakan atas permintaan pemilik */(function(){var iv=setInterval(function(){document.querySelectorAll('button').forEach(function(b){if(/Bab 11|Pergi ke Kota|Pulang ke Kampung/.test(b.textContent))b.style.display='none';});},800);setTimeout(function(){clearInterval(iv);},60000);})();</script>
+
+<style>
+#manualServe{position:fixed;inset:0;z-index:9998;background:rgba(20,12,6,.55);display:none;align-items:center;justify-content:center;padding:14px}
+#manualServe .card{background:#fff8ec;border-radius:22px;max-width:430px;width:100%;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.4);font-family:inherit}
+#manualServe h3{margin:0 0 4px;font-size:22px;color:#4e342e}
+#manualServe .order{background:#fff;border:2px dashed #ffb74d;border-radius:14px;padding:12px;margin:12px 0;font-size:17px}
+#manualServe .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#manualServe .item{border:0;border-radius:14px;padding:14px 8px;background:#ffe0b2;font-size:16px;font-weight:700;cursor:pointer}
+#manualServe .item:active{transform:scale(.96)}
+#manualServe .item.done{background:#a5d6a7}
+#manualServe .close{margin-top:14px;width:100%;border:0;border-radius:14px;padding:13px;background:#4e342e;color:#fff;font-size:16px;font-weight:800;cursor:pointer}
+</style>
+<script>
+/* Melayani MANUAL di semua usaha sebelum ada pegawai usaha itu */
+(function(){
+var MENU={
+ warteg:[['🍚 Nasi',5000],['🍗 Ayam Goreng',12000],['🥚 Telur Balado',8000],['🌶️ Sambal',2000],['🧋 Es Teh',4000],['🍤 Udang Pedas',15000]],
+ warkop:[['☕ Kopi Hitam',5000],['🍜 Indomie Telur',12000],['🍵 Teh Panas',4000],['🥛 Susu Jahe',8000],['🍌 Pisang Goreng',7000],['🧊 Es Kopi',8000]],
+ angkringan:[['🍚 Nasi Kucing',3000],['🍢 Sate Usus',2000],['🍡 Sate Telur Puyuh',3000],['☕ Kopi Jos',5000],['🍵 Wedang Jahe',5000],['🌽 Bakwan',1500]],
+ bengkel:[['🛢️ Ganti Oli',45000],['🛞 Tambal Ban',15000],['⛓️ Setel Rantai',20000],['🔋 Aki Baru',180000],['🪛 Servis Ringan',50000],['💡 Ganti Lampu',25000]],
+ kos:[['🧹 Bersihkan Kamar',20000],['💡 Ganti Bohlam',15000],['🔧 Perbaiki Keran',30000],['📶 Reset WiFi',10000],['🛏️ Ganti Sprei',25000],['🔑 Kunci Cadangan',20000]],
+ empang:[['🎣 Sewa Pancing',15000],['🪱 Umpan Cacing',5000],['🐟 Ikan Bakar',35000],['☕ Kopi',5000],['🧊 Es Teh',4000],['🪑 Sewa Saung',20000]],
+ ayam:[['🥚 Telur 1 Kg',28000],['🐔 Ayam Kampung',65000],['🥚 Telur 10 Butir',18000],['🍗 Ayam Potong',38000],['🌾 Pakan Ayam',12000],['🥚 Telur Asin',4000]],
+ pecel:[['🐟 Pecel Lele',25000],['🍚 Nasi Putih',5000],['🌶️ Sambal Extra',3000],['🧋 Es Teh',4000],['🥬 Lalapan',3000],['🍤 Kerupuk',2000]]
+};
+var NAMA={warteg:'Warteg Bu Lastri',warkop:'Warkop',angkringan:'Angkringan Kakek',bengkel:'Bengkel Servis Jaya',kos:'Kos Kakek',empang:'Empang',ayam:'Kandang Ayam',pecel:'Pecel Lele Kakek'};
+var PEG={warteg:'lastri',bengkel:'rudi',warkop:'dimas',angkringan:'udin',empang:'slamet',ayam:'slamet'};
+var PEL=['Bu Yuli','Pak RT','Mas Dimas','Mbak Sari','Pak Haji','Dek Raka','Bu Guru','Bang Ojol','Mbak Tika','Pak Darman'];
+var cur=null;
+function adaPegawai(k){var id=PEG[k];return id&&typeof empJoined==='function'&&empJoined(id);}
+window.__layaniManual=function(kind){
+ var menu=MENU[kind];if(!menu)return;
+ var n=2+Math.floor(Math.random()*2),idx=[];
+ while(idx.length<n){var i=Math.floor(Math.random()*menu.length);if(idx.indexOf(i)<0)idx.push(i);}
+ cur={kind:kind,order:idx,done:{},nama:PEL[Math.floor(Math.random()*PEL.length)]};
+ render();
+};
+function render(){
+ var el=document.getElementById('manualServe');
+ if(!el){el=document.createElement('div');el.id='manualServe';document.body.appendChild(el);}
+ var menu=MENU[cur.kind];
+ var total=cur.order.reduce(function(a,i){return a+menu[i][1];},0);
+ var selesai=cur.order.every(function(i){return cur.done[i];});
+ el.innerHTML='<div class="card"><h3>'+NAMA[cur.kind]+'</h3>'+
+ '<div>'+(adaPegawai(cur.kind)?'Pegawai sudah ada, tapi kamu tetap bisa melayani sendiri.':'Belum ada pegawai — kamu melayani sendiri!')+'</div>'+
+ '<div class="order">🧑 <b>'+cur.nama+'</b> pesan:<br>'+cur.order.map(function(i){return (cur.done[i]?'✅ ':'⬜ ')+menu[i][0];}).join('<br>')+
+ '<br><b>Total: '+fmt(total)+'</b></div>'+
+ '<div class="grid">'+menu.map(function(m,i){return '<button class="item'+(cur.done[i]?' done':'')+'" onclick="__tapItem('+i+')">'+m[0]+'<br><small>'+fmt(m[1])+'</small></button>';}).join('')+'</div>'+
+ (selesai?'<button class="close" onclick="__selesaiLayani()">💰 Terima Bayaran '+fmt(total)+'</button>':'')+
+ '<button class="close" style="background:#8d6e63" onclick="document.getElementById(\'manualServe\').style.display=\'none\'">Tutup</button></div>';
+ el.style.display='flex';
+}
+window.__tapItem=function(i){
+ if(cur.order.indexOf(i)<0){toast('Itu tidak dipesan pelanggan ini.');return;}
+ cur.done[i]=true;render();
+};
+window.__selesaiLayani=function(){
+ var menu=MENU[cur.kind];
+ var total=cur.order.reduce(function(a,i){return a+menu[i][1];},0);
+ earn(total,cur.kind);
+ if(typeof useEnergy==='function')useEnergy(2);
+ toast(cur.nama+' membayar '+fmt(total)+'. Terima kasih!');
+ document.getElementById('manualServe').style.display='none';
+ if(typeof updateHUD==='function')updateHUD();
+};
+/* tombol Layani Manual disisipkan ke panel usaha */
+setInterval(function(){
+ var panel=document.querySelector('#panel .panelCard,#panelCard,.panelCard')||document.getElementById('panel');
+ if(!panel||panel.offsetParent===null)return;
+ if(panel.querySelector('.manualServeBtn'))return;
+ var t=panel.textContent||'';
+ var kind=null;
+ if(/Warteg/.test(t))kind='warteg';else if(/Warkop/.test(t))kind='warkop';
+ else if(/Angkringan/.test(t))kind='angkringan';else if(/Bengkel/.test(t))kind='bengkel';
+ else if(/Kos/.test(t))kind='kos';else if(/Empang/.test(t))kind='empang';
+ else if(/Ayam/.test(t))kind='ayam';else if(/Pecel/.test(t))kind='pecel';
+ if(!kind)return;
+ var b=document.createElement('button');b.className='manualServeBtn';
+ b.style.cssText='display:block;width:calc(100% - 24px);margin:12px;border:0;border-radius:14px;padding:14px;background:#e65100;color:#fff;font-size:16px;font-weight:800;cursor:pointer';
+ b.textContent=adaPegawai(kind)?'🧑‍🍳 Layani Pelanggan Sendiri':'🧑‍🍳 Layani Pelanggan (Manual — belum ada pegawai)';
+ b.onclick=function(){__layaniManual(kind);};
+ panel.appendChild(b);
+},700);
+})();
+</script>
 </body>
 </html>
