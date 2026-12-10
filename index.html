@@ -15070,6 +15070,17 @@ requestAnimationFrame(loop);
     };
   }
   setInterval(persistRegistry,15000);
+  /* sesi disimpan dari currentAccount langsung (panggilan internal
+     game tidak lewat window.setCurrentAccount) */
+  setInterval(function(){
+    try{
+      if(typeof currentAccount!=='undefined'&&currentAccount&&currentAccount.tag){
+        localStorage.setItem(LS_SES,JSON.stringify({
+          name:currentAccount.name,tag:currentAccount.tag,
+          guest:!!currentAccount.guest}));
+      }
+    }catch(e){}
+  },2000);
   document.addEventListener('visibilitychange',function(){
     if(document.visibilityState==='hidden')persistRegistry();
   });
