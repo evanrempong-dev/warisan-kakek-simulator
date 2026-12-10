@@ -15687,5 +15687,110 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir penjaga loading ===== -->
+<!-- ===== PLAZA DIHAPUS SEMENTARA + KECELAKAAN + MISI TAMBAHAN ===== -->
+<style>
+#portalBtn,#portalBackBtn,#plazaMenuBtn,#plazaBtn,#plazaPanel{display:none!important}
+</style>
+<script>
+(function(){
+  /* ---------- kecelakaan: tertabrak kendaraan di jalan raya ---------- */
+  var lastAccident=0;
+  setInterval(function(){
+    try{
+      if(typeof S==='undefined'||typeof P==='undefined'||!S.started||
+         S.mode!=='keliling'||S.paused)return;
+      if(Date.now()-lastAccident<90000)return;
+      var md=window.mapData?window.mapData():null;
+      if(!md)return;
+      var diJalan=Math.abs(P.v-md.roadY)<0.035;
+      if(!diJalan)return;
+      /* risiko naik bila lari menyeberang */
+      var risiko=P.runToggle?0.05:0.018;
+      if(Math.random()>risiko)return;
+      lastAccident=Date.now();
+      var kendaraan=['angkot','motor ojek','mobil bak','truk sayur']
+        [Math.floor(Math.random()*4)];
+      var biaya=150000+Math.floor(Math.random()*350000);
+      if(typeof useEnergy==='function')useEnergy(35);
+      if(typeof spend==='function')spend(biaya);
+      if(typeof showModal==='function')showModal({
+        title:'🚑 Kecelakaan!',
+        body:'Kamu tertabrak <b>'+kendaraan+'</b> saat menyeberang jalan raya!<br><br>'+
+          'Warga membawamu ke puskesmas. Energi terkuras dan biaya pengobatan '+
+          '<b>'+(window.fmt?fmt(biaya):biaya)+'</b>.<br><br>'+
+          'Lain kali lihat kiri-kanan dulu sebelum menyeberang ya.',
+        choices:[{label:'Istirahat sebentar',fn:function(){}}]});
+      if(window.updateHUD)updateHUD();
+    }catch(e){}
+  },1200);
+
+  /* ---------- misi tambahan & misi rahasia ---------- */
+  var MISI=[
+    {id:'m1',nm:'Sapa 5 Tetangga',desc:'Kepercayaan kampung mencapai 30.',
+     cek:function(){return S.trust>=30;},hadiah:100000},
+    {id:'m2',nm:'Juragan Muda',desc:'Total uang (tunai+QRIS) mencapai Rp10 juta.',
+     cek:function(){return (S.tunai+(S.qris||0))>=10000000;},hadiah:500000},
+    {id:'m3',nm:'Warung Legendaris',desc:'Reputasi warung mencapai 4,5.',
+     cek:function(){return S.rep>=4.5;},hadiah:750000},
+    {id:'m4',nm:'Tahan Banting',desc:'Bertahan sampai Hari 30.',
+     cek:function(){return S.day>=30;},hadiah:1000000},
+    {id:'m5',nm:'Bebas Utang',desc:'Lunasi seluruh utang Kakek.',
+     cek:function(){return S.debtPaid>=(S.debt||75000000);},hadiah:5000000}
+  ];
+  var RAHASIA=[
+    {id:'r1',nm:'???',desc:'Syarat tersembunyi...',
+     cek:function(){return S.trust>=80;},hadiah:2000000,
+     nmBuka:'Sahabat Kampung',descBuka:'Kepercayaan kampung 80+.'},
+    {id:'r2',nm:'???',desc:'Syarat tersembunyi...',
+     cek:function(){return S.day>=60;},hadiah:3000000,
+     nmBuka:'Dua Bulan Berjuang',descBuka:'Bertahan sampai Hari 60.'},
+    {id:'r3',nm:'???',desc:'Syarat tersembunyi...',
+     cek:function(){return (S.tunai+(S.qris||0))>=50000000;},hadiah:10000000,
+     nmBuka:'Sultan Kampung',descBuka:'Kekayaan Rp50 juta.'}
+  ];
+  window.__misiTambahan=function(){
+    if(!S.misiKlaim)S.misiKlaim={};
+    function baris(m,rahasia){
+      var selesai=false;try{selesai=m.cek();}catch(e){}
+      var klaim=S.misiKlaim[m.id];
+      var nm=(rahasia&&selesai)?m.nmBuka:m.nm;
+      var desc=(rahasia&&selesai)?m.descBuka:m.desc;
+      return '<div style="padding:10px 0;border-bottom:1px solid rgba(0,0,0,.08)">'+
+        '<b>'+(rahasia?'🕵️ ':'🎯 ')+nm+'</b><br><span style="opacity:.8">'+desc+'</span><br>'+
+        (klaim?'<span style="color:#2e7d32;font-weight:700">✅ Hadiah sudah diambil</span>'
+          :selesai?'<button class="btn small warn" onclick="window.__klaimMisi(\''+m.id+'\','+m.hadiah+')">Ambil Hadiah '+(window.fmt?fmt(m.hadiah):m.hadiah)+'</button>'
+          :'<span style="opacity:.65">Belum selesai • Hadiah '+(window.fmt?fmt(m.hadiah):m.hadiah)+'</span>')+
+        '</div>';
+    }
+    showModal({title:'🎯 Misi Tambahan & Rahasia',
+      body:'<div style="text-align:left;max-height:55vh;overflow-y:auto">'+
+        MISI.map(function(m){return baris(m,false);}).join('')+
+        '<div style="margin-top:12px;font-weight:800">🕵️ Misi Rahasia</div>'+
+        RAHASIA.map(function(m){return baris(m,true);}).join('')+'</div>',
+      choices:[{label:'Tutup',fn:function(){}}]});
+  };
+  window.__klaimMisi=function(id,hadiah){
+    if(!S.misiKlaim)S.misiKlaim={};
+    if(S.misiKlaim[id])return;
+    S.misiKlaim[id]=true;
+    if(typeof earn==='function')earn(hadiah,'misi');
+    if(window.toast)toast('🎉 Hadiah misi '+(window.fmt?fmt(hadiah):hadiah)+' masuk!');
+    if(window.updateHUD)updateHUD();
+    window.__misiTambahan();
+  };
+  /* masukkan ke menu garis tiga */
+  var iv=setInterval(function(){
+    var menu=document.getElementById('hamburgerMenu');
+    if(!menu)return;
+    if(!document.getElementById('hmMisi')){
+      var b=document.createElement('button');
+      b.id='hmMisi';b.textContent='🎯 Misi Tambahan & Rahasia';
+      b.onclick=function(){menu.style.display='none';window.__misiTambahan();};
+      menu.insertBefore(b,menu.firstChild);
+    }
+  },800);
+})();
+</script>
+<!-- ===== akhir plaza dihapus + kecelakaan + misi ===== -->
 </body>
 </html>
