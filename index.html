@@ -7842,7 +7842,7 @@ function buildWorld(){
   if(world){scene.remove(world);}
   labelsEl.innerHTML='';staffLabels=[];
   signMats.length=0;
-  world=new THREE.Group();scene.add(world);
+  world=new THREE.Group();scene.add(world);window.__wkScene=scene;
   dyn={hit:[],streetBulbs:[],lamps:{},cut:{},cull:[],sway:[],flash:0,furniture:{},windowMats:[],interiorBulbs:[],halte:[]};
   const L=layout();
   buildGround(L);
@@ -14246,6 +14246,7 @@ requestAnimationFrame(loop);
   /* ---------- bangun plaza di Lapangan ---------- */
   var group=null,gkey='',fountain=null,stageLights=[];
   function build(){
+    return; /* plaza dihapus sementara atas permintaan Khristopher */
     if(!findScene()||!window.mapData)return;
     var c=plazaCenter(),key=c.d.portrait?'P':'L';
     if(key===gkey&&group)return;
@@ -14352,6 +14353,7 @@ requestAnimationFrame(loop);
     sp.scale.set(2.2,.55,1);sp.position.y=2.6;return sp;
   }
   function syncPresence(){
+    return; /* plaza dihapus sementara */
     if(!findScene())return;
     build();
     var here=inPlaza();
@@ -15221,6 +15223,7 @@ requestAnimationFrame(loop);
     return scene;
   }
   function buildPortal(){
+    return; /* plaza dihapus sementara atas permintaan Khristopher */
     if(portalMesh||!window.THREE||!window.__plazaCenter)return;
     var sc=findScene();if(!sc)return;
     var c=window.__plazaCenter();
@@ -15792,5 +15795,273 @@ requestAnimationFrame(loop);
 })();
 </script>
 <!-- ===== akhir plaza dihapus + kecelakaan + misi ===== -->
+<!-- ===== KAMPUNG RAME & BESAR: rumah dekat jalan, gang ke jalan raya, warga lalu-lalang ===== -->
+<script>
+(function(){
+  if(window.__kampungRame)return;window.__kampungRame=true;
+  var collected=[],scene=null,group=null,gkey='',houses=[],walkers=[],extraSolids=[];
+  if(window.THREE){
+    ['Mesh','Group'].forEach(function(k){
+      var Orig=THREE[k];
+      THREE[k]=function(){var o=new Orig(...arguments);collected.push(o);return o;};
+      THREE[k].prototype=Orig.prototype;
+    });
+  }
+  function findScene(){
+    if(scene)return scene;
+    if(window.__wkScene){scene=window.__wkScene;return scene;}
+    for(var i=collected.length-1;i>=0;i--){
+      var r=collected[i];while(r&&r.parent)r=r.parent;
+      if(r&&r.isScene){scene=r;break;}
+    }
+    return scene;
+  }
+  function dimsNow(){return innerHeight>innerWidth?{w:25,d:44,portrait:true}:{w:44,d:31,portrait:false};}
+  function mat(c){return new THREE.MeshStandardMaterial({color:c,roughness:.9});}
+  function box(p,w,h,dep,x,y,z,c,ry){
+    var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,dep),mat(c));
+    m.position.set(x,y,z);if(ry)m.rotation.y=ry;m.receiveShadow=true;p.add(m);return m;
+  }
+  function cyl(p,rt,rb,h,x,y,z,c,seg){
+    var m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||10),mat(c));
+    m.position.set(x,y,z);p.add(m);return m;
+  }
+  /* rumah warga sederhana menghadap jalan */
+  function house(x,z,hadap,i){
+    var g=new THREE.Group();g.position.set(x,0,z);group.add(g);
+    var wall=[0xfff3d6,0xd8f0fa,0xffe0c2,0xe2f5d0,0xfce4f0,0xfff8e1][i%6];
+    var roof=[0xc94f32,0xd96c43,0xb5563c,0x8d5a2b,0x607d8b][i%5];
+    var w=8.5+(i%3)*1.1,dep=6.5;
+    box(g,w+.8,.18,dep+2.4,0,.09,hadap*1.1,0xd9c49a);            /* halaman */
+    box(g,w,3.4,dep,0,1.85,0,wall);                              /* badan */
+    var r1=box(g,w+1,.22,dep*.72,0,4.25,hadap*-dep*.20,roof);r1.rotation.x=hadap*.62;
+    var r2=box(g,w+1,.22,dep*.72,0,4.25,hadap*dep*.20,roof);r2.rotation.x=hadap*-.62;
+    box(g,1.1,2.2,.14,-w/4,1.25,hadap*(dep/2+.06),0x6d4c41);     /* pintu */
+    box(g,1.5,1.3,.14,w/4,2.15,hadap*(dep/2+.06),0x9fd4e8);      /* jendela */
+    box(g,w*.7,.16,1.7,0,2.75,hadap*(dep/2+.85),roof);           /* teras */
+    box(g,w*.86,.55,.12,0,.55,hadap*(dep/2+2.15),0x8a6a45);      /* pagar rendah */
+    houses.push({g:g,x:x,z:z});
+    return{w:w,dep:dep};
+  }
+  function stall(x,z,i){
+    var g=new THREE.Group();g.position.set(x,0,z);group.add(g);
+    box(g,2.6,1.05,1.3,0,.75,0,0x8d5a2b);
+    box(g,2.7,.14,1.45,0,1.35,0,0xd9b97a);
+    cyl(g,.07,.07,2.3,0,1.9,0,0x5d4037,8);
+    var um=new THREE.Mesh(new THREE.ConeGeometry(2.1,.85,10),
+      mat([0xe63946,0x2196c9,0xf2a007,0x2ec4b6][i%4]));
+    um.position.set(0,3.25,0);g.add(um);
+    for(var j=0;j<4;j++)cyl(g,.17,.14,.5,-.9+j*.6,1.68,.25,
+      [0xff7043,0xab47bc,0x26a69a,0xffca28][j],8);
+    houses.push({g:g,x:x,z:z});
+  }
+  function build(){
+    if(!findScene()||!window.mapData||!window.THREE)return;
+    var d=dimsNow(),key=d.portrait?'P':'L';
+    if(key===gkey&&group)return;
+    gkey=key;
+    if(group){scene.remove(group);}
+    group=new THREE.Group();scene.add(group);
+    houses=[];walkers=[];extraSolids=[];
+    var md=window.mapData(),roadZ=(md.roadY-.5)*d.d;
+    var plotX=[];
+    (md.biz||[]).concat(md.pois||[]).forEach(function(r){
+      plotX.push((r.u+(r.w||0)/2-.5)*d.w);
+    });
+    function nearPlot(x,dist){return plotX.some(function(px){return Math.abs(px-x)<dist;});}
+    var gangX=[];
+    for(var gx=-540;gx<=940;gx+=185)gangX.push(gx);
+    function nearGang(x,dist){return gangX.some(function(g){return Math.abs(g-x)<dist;});}
+    /* gang aspal lebar dari kampung masuk ke jalan raya (utara & selatan) */
+    gangX.forEach(function(x){
+      box(group,4.4,.09,36,x,.06,roadZ-18,0x7a7d7a);
+      box(group,.32,.1,36,x,.08,roadZ-18,0xf5d76e);
+      box(group,4.4,.09,34,x+92,.06,roadZ+24,0x7a7d7a);
+      box(group,.32,.1,34,x+92,.08,roadZ+24,0xf5d76e);
+    });
+    /* deretan rumah warga dekat jalan, utara & selatan, sepanjang kampung */
+    var i=0;
+    for(var x=-620;x<=1010;x+=19,i++){
+      if(!nearPlot(x,8)&&!nearGang(x,7.5)){
+        var h1=house(x,roadZ-11.5,1,i);
+        extraSolids.push({x:x,z:roadZ-11.5,w:h1.w,dep:h1.dep});
+      }
+      if(!nearPlot(x+9,8)&&!nearGang(x+9-92,7.5)){
+        var h2=house(x+9,roadZ+16.5,-1,i+3);
+        extraSolids.push({x:x+9,z:roadZ+16.5,w:h2.w,dep:h2.dep});
+      }
+      if(i%4===1)stall(x+6,roadZ-3.4,i);
+      if(i%5===3)stall(x-4,roadZ+9.6,i+1);
+    }
+    /* warga lalu-lalang di trotoar */
+    var shirts=['#e63946','#2196c9','#2ec4b6','#f2a007','#ef6aa5','#43a047','#8e24aa','#fb8c00'];
+    for(var k=0;k<16;k++){
+      try{
+        var person=makePerson({shirt:shirts[k%8],seed:k*2.7+1,
+          hijab:k%3===0?0xc2185b:0,cap:k%4===1?0xf2a007:0});
+        var south=k%2===0;
+        var w={g:person.g,x:-560+k*98,z:south?roadZ+8.6:roadZ-1.6,
+          dir:k%4<2?1:-1,sp:1.6+(k%4)*.45,ph:k*1.7};
+        w.g.position.set(w.x,.14,w.z);
+        group.add(w.g);walkers.push(w);houses.push({g:w.g,x:w.x,z:w.z,walker:w});
+      }catch(e){}
+    }
+    window.__kampungRameInfo={houses:houses.length,walkers:walkers.length,roadZ:roadZ};
+  }
+  /* rumah baru ikut padat: pemain tidak bisa menembusnya */
+  try{
+    if(typeof solidsList==='function'&&!window.__rameSolids){
+      window.__rameSolids=true;
+      var origSolids=solidsList;
+      solidsList=function(){
+        var out=origSolids(),d=dimsNow();
+        for(var i=0;i<extraSolids.length;i++){
+          var s=extraSolids[i];
+          out.push({u1:(s.x-s.w/2)/d.w+.5,v1:(s.z-s.dep/2)/d.d+.5,
+                    u2:(s.x+s.w/2)/d.w+.5,v2:(s.z+s.dep/2)/d.d+.5});
+        }
+        return out;
+      };
+    }
+  }catch(e){}
+  setInterval(build,1500);setTimeout(build,2500);
+  var last=Date.now();
+  setInterval(function(){
+    var now=Date.now(),dt=Math.min(.2,(now-last)/1000);last=now;
+    if(!group)return;
+    var px=0,pz=0;
+    try{
+      var d=dimsNow();
+      if(typeof P!=='undefined'){px=(P.u-.5)*d.w;pz=(P.v-.5)*d.d;}
+    }catch(e){}
+    walkers.forEach(function(w){
+      w.x+=w.dir*w.sp*dt;
+      if(w.x>1020)w.dir=-1;if(w.x<-630)w.dir=1;
+      w.g.position.set(w.x,.14+Math.abs(Math.sin(now/240+w.ph))*.07,w.z);
+      w.g.rotation.y=w.dir>0?Math.PI/2:-Math.PI/2;
+    });
+    houses.forEach(function(h){
+      var hx=h.walker?h.walker.x:h.x;
+      h.g.visible=Math.hypot(hx-px,h.z-pz)<120;
+    });
+  },120);
+})();
+</script>
+<!-- ===== akhir kampung rame & besar ===== -->
+<!-- ===== KAMPUNG LEBIH RAME & BESAR: rumah dekat jalan, warga, gang ===== -->
+<script>
+(function(){
+  if(!window.THREE)return;
+  var scene=null,collected=[],built=false,npcs=[];
+  var origGroup=THREE.Group;
+  function capture(o){collected.push(o);return o;}
+  THREE.Group=function(){return capture(new origGroup());};
+  THREE.Group.prototype=origGroup.prototype;
+  function findScene(){
+    for(var i=0;i<collected.length;i++){
+      var o=collected[i],n=0;
+      while(o&&n<12){if(o.isScene)return o;o=o.parent;n++;}
+    }
+    return null;
+  }
+  function mat(c){return new THREE.MeshStandardMaterial({color:c,roughness:.85});}
+  function box(parent,w,h,d,x,y,z,c,ry){
+    var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));
+    m.position.set(x,y,z);if(ry)m.rotation.y=ry;
+    m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+  }
+  function rumah(parent,x,z,warna,atap,hadap){
+    var g=new origGroup();g.position.set(x,0,z);parent.add(g);
+    box(g,5.2,3.1,4.4,0,1.55,0,warna);
+    var roof=new THREE.Mesh(new THREE.ConeGeometry(4.1,1.9,4),mat(atap));
+    roof.position.y=4.05;roof.rotation.y=Math.PI/4;
+    roof.scale.set(1.15,1,.95);roof.castShadow=true;g.add(roof);
+    box(g,1.0,2.0,.12,0,1.0,hadap*2.24,0x5d4037);
+    box(g,1.1,1.0,.1,-1.6,1.8,hadap*2.24,0xb3e5fc);
+    box(g,1.1,1.0,.1,1.6,1.8,hadap*2.24,0xb3e5fc);
+    /* teras + pagar rendah menghadap jalan */
+    box(g,5.4,.18,1.4,0,.09,hadap*2.9,0xd7ccc8);
+    box(g,5.4,.7,.12,0,.55,hadap*3.55,0x8d6e63);
+    return g;
+  }
+  function build(){
+    if(built||!window.__plazaCenter||!window.mapData)return;
+    scene=findScene();if(!scene)return;
+    built=true;
+    var c=window.__plazaCenter(),roadZ=c.z-14.5;
+    var root=new origGroup();scene.add(root);
+    var warna=[0xfff3e0,0xe8f5e9,0xe3f2fd,0xfce4ec,0xfff8e1,0xf1f8e9];
+    var atap=[0xb71c1c,0x4e342e,0x1565c0,0x6a1b9a,0x2e7d32,0xe65100];
+    /* deretan rumah rapat di kedua sisi jalan raya, membentang jauh
+       ke barat & timur: kampung terasa besar dan hidup */
+    var seed=7;
+    function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+    for(var x=-90;x<330;x+=11){
+      if(rnd()<.82)rumah(root,x+rnd()*3,roadZ-8.6,
+        warna[Math.floor(rnd()*warna.length)],
+        atap[Math.floor(rnd()*atap.length)],1);
+      if(rnd()<.82)rumah(root,x+5+rnd()*3,roadZ+8.6,
+        warna[Math.floor(rnd()*warna.length)],
+        atap[Math.floor(rnd()*atap.length)],-1);
+    }
+    /* gang/jalan kecil masuk ke jalan raya tiap ~55 meter */
+    for(var gx=-70;gx<320;gx+=55){
+      box(root,3.4,.06,17,gx,.03,roadZ-8.5,0x9e9e9e);
+      box(root,3.4,.06,17,gx+27,.03,roadZ+8.5,0x9e9e9e);
+    }
+    /* lapak kaki lima + lampu jalan sepanjang jalan */
+    for(var lx=-80;lx<330;lx+=22){
+      box(root,.18,4.4,.18,lx,2.2,roadZ-4.6,0x37474f);
+      var lamp=new THREE.Mesh(new THREE.SphereGeometry(.32,10,8),
+        new THREE.MeshStandardMaterial({color:0xfff9c4,emissive:0xffecb3,
+          emissiveIntensity:.7}));
+      lamp.position.set(lx,4.55,roadZ-4.6);root.add(lamp);
+      if(rnd()<.6){
+        var sx=lx+9,sz=roadZ+(rnd()<.5?-5.4:5.4);
+        box(root,2.6,1.1,1.6,sx,.55,sz,0x8d6e63);
+        box(root,3.0,.14,2.0,sx,2.15,sz,
+          [0xef5350,0x42a5f5,0x66bb6a,0xffca28][Math.floor(rnd()*4)]);
+        box(root,.12,2.1,.12,sx-1.3,1.05,sz-.8,0x5d4037);
+        box(root,.12,2.1,.12,sx+1.3,1.05,sz-.8,0x5d4037);
+        box(root,.12,2.1,.12,sx-1.3,1.05,sz+.8,0x5d4037);
+        box(root,.12,2.1,.12,sx+1.3,1.05,sz+.8,0x5d4037);
+      }
+    }
+    /* warga lalu-lalang di trotoar */
+    if(typeof makePerson==='function'){
+      var baju=['#ef5350','#42a5f5','#66bb6a','#ffca28','#ab47bc',
+        '#26a69a','#ff7043','#5c6bc0'];
+      for(var i=0;i<26;i++){
+        try{
+          var p=makePerson({shirt:baju[i%baju.length],
+            pants:'#37474f',seed:i*13+5});
+          var sisi=i%2?1:-1;
+          p.position.set(-80+Math.random()*400,0,roadZ+sisi*4.9);
+          p.rotation.y=sisi>0?-Math.PI/2:Math.PI/2;
+          root.add(p);
+          npcs.push({g:p,dir:sisi>0?-1:1,speed:.7+Math.random()*.9,
+            roadZ:roadZ,sisi:sisi,phase:Math.random()*6});
+        }catch(e){}
+      }
+      var last=performance.now();
+      (function anim(now){
+        requestAnimationFrame(anim);
+        var dt=Math.min(.05,(now-last)/1000);last=now;
+        npcs.forEach(function(n){
+          n.g.position.x+=n.dir*n.speed*dt;
+          n.g.position.y=Math.abs(Math.sin(now/280+n.phase))*.06;
+          if(n.g.position.x>340)n.g.position.x=-90;
+          if(n.g.position.x<-95)n.g.position.x=335;
+        });
+      })(last);
+    }
+  }
+  var iv=setInterval(function(){
+    build();
+    if(built)clearInterval(iv);
+  },1200);
+})();
+</script>
+<!-- ===== akhir kampung rame ===== -->
 </body>
 </html>
