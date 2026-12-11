@@ -16684,7 +16684,7 @@ setInterval(function(){
 </script>
 
 <style>
-#joy,#joyLabel,#runBtn{display:none!important}
+/* analog + tombol lari dikembalikan atas permintaan Khristopher 2026-12-11 */
 #scene{transform-origin:center center;touch-action:none}
 #dioramaHint{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:60;background:rgba(30,20,12,.72);color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700;pointer-events:none;white-space:nowrap}
 </style>
@@ -16703,7 +16703,7 @@ document.addEventListener('touchmove',function(e){if(e.target.id!=='scene')retur
  else if(drag&&scale>1){tx=drag.tx+(e.touches[0].clientX-drag.x);ty=drag.ty+(e.touches[0].clientY-drag.y);}
  clamp();apply();},{passive:false});
 document.addEventListener('touchend',function(){drag=null;pinch=0;});
-var hint=document.createElement('div');hint.id='dioramaHint';hint.textContent='🤏 Cubit buat zoom • Tap usaha di bawah buat melayani';
+var hint=document.createElement('div');hint.id='dioramaHint';hint.textContent='🕹️ Geser analog buat jalan • 🏃 Lari buat ngebut • Cubit buat zoom';
 document.body.appendChild(hint);setTimeout(function(){hint.style.display='none';},9000);
 })();
 </script>
